@@ -17,10 +17,15 @@ import { Ledger } from "./components/Ledger";
 import { Notes } from "./components/Notes";
 
 export default function App() {
-  const [season, setSeason] = useState<string>("all");
-  const [player, setPlayer] = useState<string | null>(null);
-
   const seasons = useMemo(() => seasonsOf(tournaments), []);
+
+  // Padrão: a temporada corrente (ano atual). Se ainda não houve torneio neste
+  // ano, cai para "Todas" para não abrir vazio.
+  const [season, setSeason] = useState<string>(() => {
+    const year = String(new Date().getFullYear());
+    return seasons.includes(year) ? year : "all";
+  });
+  const [player, setPlayer] = useState<string | null>(null);
   const filtered = useMemo(() => bySeason(tournaments, season), [season]);
 
   const ranking = useMemo(() => computeRanking(filtered), [filtered]);
