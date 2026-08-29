@@ -1,61 +1,46 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap");
 
-/* ─── Design tokens ─────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   POKERZINHO — pele Balatro
+   Mesa de feltro · tipografia pixel · cartas adesivo · cores do baralho.
+   Ver design.md. ─────────────────────────────────────────────────────────── */
 :root {
-  --bg: #f6f6f3;
-  --bg-elevated: #fbfbf9;
-  --surface: #ffffff;
-  --ink: #17130f;
-  --muted: #6d6a63;
-  --faint: #9a968d;
-  --border: #e7e5df;
-  --border-strong: #d8d5cd;
+  --felt: #2f7d5b;
+  --felt-deep: #123e2b;
+  --felt-shadow: #0d2c1e;
 
-  --felt: #0e7a4e; /* verde da mesa */
-  --felt-soft: #e7f3ec;
-  --gold: #c99700;
-  --gold-soft: #f8efd2;
-  --silver: #8b95a1;
-  --silver-soft: #eef1f4;
-  --bronze: #b06a3a;
-  --bronze-soft: #f6e9df;
+  --panel: #1c2b2a;
+  --panel-2: #223434;
+  --card: #f6efdb;        /* carta creme */
+  --card-edge: #e7dcc0;
 
-  --shadow-sm: 0 1px 2px rgba(23, 19, 15, 0.04), 0 1px 3px rgba(23, 19, 15, 0.06);
-  --shadow-md: 0 4px 16px rgba(23, 19, 15, 0.07);
+  --ink: #211f18;         /* tinta sobre carta */
+  --ink-soft: #5a5647;
+  --cream: #f6efdb;       /* texto sobre mesa/painel */
+  --cream-soft: #c3d8c9;
+  --cream-faint: #7fa693;
 
-  --radius: 14px;
-  --radius-sm: 10px;
-  --maxw: 1060px;
+  --red: #fe5f55;         /* ♥ ♦ · mult */
+  --red-deep: #d43b34;
+  --blue: #22a7ff;        /* ♠ ♣ · chips */
+  --blue-deep: #0079c8;
+  --gold: #ffc93c;        /* dinheiro */
+  --gold-deep: #e0a41f;
+  --orange: #fda200;
 
-  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --line: #0c2a1e;        /* contorno grosso */
+  --line-soft: #365049;
+  --shadow: rgba(6, 26, 18, 0.55);
+
+  --maxw: 1120px;
+  --gutter: clamp(16px, 4vw, 44px);
+
+  --pixel: "Pixelify Sans", "Trebuchet MS", system-ui, sans-serif;
+  --sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e0d0b;
-    --bg-elevated: #161512;
-    --surface: #1a1815;
-    --ink: #f3f1ec;
-    --muted: #a7a299;
-    --faint: #726d64;
-    --border: #2a2823;
-    --border-strong: #38352e;
-
-    --felt: #34c98a;
-    --felt-soft: #143026;
-    --gold: #e7c14e;
-    --gold-soft: #2e2712;
-    --silver: #b9c1cc;
-    --silver-soft: #21242a;
-    --bronze: #d98d5a;
-    --bronze-soft: #2b1e14;
-
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.4);
-  }
-}
-
-/* ─── Reset ─────────────────────────────────────────────────────────────── */
 *,
 *::before,
 *::after {
@@ -68,13 +53,12 @@ html {
 
 body {
   margin: 0;
-  font-family: var(--font);
-  background: var(--bg);
-  color: var(--ink);
+  font-family: var(--sans);
+  background: var(--felt-deep);
+  color: var(--cream);
   line-height: 1.5;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  font-feature-settings: "cv05", "ss01";
 }
 
 h1, h2, h3, p {
@@ -85,9 +69,29 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  background: none;
+  border: none;
 }
 
-.tnum {
+/* Números em pixel, tabulares. */
+.fig {
+  font-family: var(--pixel);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum";
+  letter-spacing: 0.01em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

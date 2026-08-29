@@ -1,71 +1,68 @@
 import { useMemo, useState } from "react";
 import "./App.css";
 import { tournaments } from "./data/tournaments";
-import { computeRanking, computeTotals } from "./lib/stats";
-import { StatCards } from "./components/StatCards";
-import { Ranking } from "./components/Ranking";
-import { Tournaments } from "./components/Tournaments";
-import { Methodology } from "./components/Methodology";
-
-type Tab = "ranking" | "torneios";
+import {
+  computeRanking,
+  computeTotals,
+  computeRecords,
+  reigningChampion,
+  seasonsOf,
+  bySeason,
+} from "./lib/stats";
+import { Masthead } from "./components/Masthead";
+import { Controls } from "./components/Controls";
+import { ChampionFeature } from "./components/ChampionFeature";
+import { Leaderboard } from "./components/Leaderboard";
+import { Ledger } from "./components/Ledger";
+import { Notes } from "./components/Notes";
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("ranking");
+  const [season, setSeason] = useState<string>("all");
+  const [player, setPlayer] = useState<string | null>(null);
 
-  const ranking = useMemo(() => computeRanking(tournaments), []);
-  const totals = useMemo(() => computeTotals(tournaments), []);
+  const seasons = useMemo(() => seasonsOf(tournaments), []);
+  const filtered = useMemo(() => bySeason(tournaments, season), [season]);
+
+  const ranking = useMemo(() => computeRanking(filtered), [filtered]);
+  const totals = useMemo(() => computeTotals(filtered), [filtered]);
+  const champion = useMemo(() => reigningChampion(filtered), [filtered]);
+  const records = useMemo(() => computeRecords(filtered, ranking), [filtered, ranking]);
+
+  function toggleSeason(s: string) {
+    setSeason(s);
+    setPlayer(null); // troca de temporada limpa o recorte de jogador
+  }
+
+  function togglePlayer(p: string) {
+    setPlayer((cur) => (cur === p ? null : p));
+    document.getElementById("torneios")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
-    <div className="page">
-      <header className="masthead">
-        <div className="container masthead__inner">
-          <div className="brand">
-            <span className="brand__suits" aria-hidden>
-              <span className="s-red">♥</span>
-              <span>♠</span>
-              <span className="s-red">♦</span>
-              <span>♣</span>
-            </span>
-            <h1 className="brand__name">Pokerzinho</h1>
-          </div>
-          <p className="masthead__tag">Ranking e histórico dos torneios do grupo</p>
-        </div>
-      </header>
+    <div className="almanac">
+      <div className="wrap">
+        <Masthead totals={totals} />
 
-      <main className="container">
-        <StatCards totals={totals} />
+        <Controls
+          seasons={seasons}
+          season={season}
+          onSeason={toggleSeason}
+          selectedPlayer={player}
+          onClearPlayer={() => setPlayer(null)}
+        />
 
-        <div className="segmented" role="tablist" aria-label="Seções">
-          <button
-            role="tab"
-            aria-selected={tab === "ranking"}
-            className={`seg ${tab === "ranking" ? "seg--on" : ""}`}
-            onClick={() => setTab("ranking")}
-          >
-            Ranking
-          </button>
-          <button
-            role="tab"
-            aria-selected={tab === "torneios"}
-            className={`seg ${tab === "torneios" ? "seg--on" : ""}`}
-            onClick={() => setTab("torneios")}
-          >
-            Torneios
-          </button>
-        </div>
+        <ChampionFeature champion={champion} records={records} />
+        <Leaderboard ranking={ranking} selected={player} onSelect={togglePlayer} />
+        <Ledger tournaments={filtered} selectedPlayer={player} />
+        <Notes />
 
-        {tab === "ranking" ? (
-          <Ranking ranking={ranking} />
-        ) : (
-          <Tournaments tournaments={tournaments} />
-        )}
-
-        <Methodology />
-
-        <footer className="foot">
-          <span>Pokerzinho · apurado das mensagens do grupo</span>
+        <footer className="colofon-foot">
+          <span className="colofon-foot__suits" aria-hidden>
+            ♠ ♥ ♦ ♣
+          </span>
+          <span>Apurado das mensagens do grupo · Pokerzinho</span>
         </footer>
-      </main>
+      </div>
     </div>
   );
 }

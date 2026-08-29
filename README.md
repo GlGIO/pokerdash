@@ -55,12 +55,18 @@ src/
     types.ts          modelo de dados (Tournament, PodiumEntry, ...)
     tournaments.ts     ← a fonte da verdade; edite aqui
   lib/
-    stats.ts          ranking + totais derivados
+    stats.ts          ranking, totais, recordes, campeão e filtro por temporada
     format.ts         formatação de R$, datas e contagens
-  components/         StatCards, Ranking, Tournaments, Methodology
+  components/         Masthead, Controls (filtros), ChampionFeature,
+                      Leaderboard, PotChart, Ledger, Notes
   App.tsx / App.css   página + estilos
-  index.css           tokens de design (tema claro/escuro)
+  index.css           tokens de design (paleta e fontes)
 ```
+
+O visual segue a direção descrita em [`design.md`](design.md) — pele inspirada
+em **Balatro** (mesa de feltro, tipografia pixel, cartas adesivo). Há filtro por
+temporada, filtro por jogador (toque num nome) e um gráfico das boladas ao longo
+do tempo.
 
 ## Fonte dos dados
 
