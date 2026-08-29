@@ -32,12 +32,12 @@ export function Masthead({ totals }: { totals: Totals }) {
           <dd className="fig">{totals.tournaments}</dd>
         </div>
         <div className="colophon__item">
-          <dt>Movimentado</dt>
-          <dd className="fig">{moneyShort(totals.moved)}</dd>
+          <dt>Distribuído</dt>
+          <dd className="fig">{moneyShort(totals.distributed)}</dd>
         </div>
         <div className="colophon__item">
-          <dt>Em prêmios</dt>
-          <dd className="fig">{moneyShort(totals.prizes)}</dd>
+          <dt>Campeões</dt>
+          <dd className="fig">{totals.champions}</dd>
         </div>
         <div className="colophon__item">
           <dt>No pódio</dt>

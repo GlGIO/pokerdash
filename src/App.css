@@ -122,9 +122,11 @@
   color: var(--cream);
   line-height: 1;
 }
-.colophon__item:nth-child(2) dd,
-.colophon__item:nth-child(3) dd {
+.colophon__item:nth-child(2) dd {
   color: var(--gold);
+}
+.colophon__item:nth-child(3) dd {
+  color: var(--red);
 }
 .colophon__item:nth-child(4) dd {
   color: var(--blue);

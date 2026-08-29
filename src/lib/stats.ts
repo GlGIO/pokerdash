@@ -12,10 +12,15 @@ export interface PlayerRank {
 
 export interface Totals {
   tournaments: number;
-  /** Soma dos potes conhecidos ou estimados. */
-  moved: number;
-  /** Soma de todos os prêmios registrados. */
-  prizes: number;
+  /**
+   * Dinheiro distribuído em prêmios = soma dos potes conhecidos.
+   * Em poker caseiro o pote é a premiação (buy-ins + rebuys viram o pote e
+   * são pagos ao pódio), então é uma cifra só — não faz sentido separar
+   * "movimentado" de "prêmios".
+   */
+  distributed: number;
+  /** Vencedores distintos (pessoas com pelo menos um título). */
+  champions: number;
   /** Jogadores distintos que já subiram ao pódio. */
   podiumPlayers: number;
   /** Intervalo de datas com pelo menos um torneio. */
@@ -58,16 +63,16 @@ export function computeRanking(tournaments: Tournament[]): PlayerRank[] {
 }
 
 export function computeTotals(tournaments: Tournament[]): Totals {
-  let moved = 0;
-  let prizes = 0;
+  let distributed = 0;
   const podiumPlayers = new Set<string>();
+  const champions = new Set<string>();
   const dates: string[] = [];
 
   for (const t of tournaments) {
-    if (t.pot != null) moved += t.pot;
+    if (t.pot != null) distributed += t.pot;
     for (const p of t.podium) {
-      if (p.prize != null) prizes += p.prize;
       podiumPlayers.add(p.player);
+      if (p.place === 1) champions.add(p.player);
     }
     dates.push(t.date);
   }
@@ -76,8 +81,8 @@ export function computeTotals(tournaments: Tournament[]): Totals {
 
   return {
     tournaments: tournaments.length,
-    moved,
-    prizes,
+    distributed,
+    champions: champions.size,
     podiumPlayers: podiumPlayers.size,
     firstDate: dates[0] ?? "",
     lastDate: dates[dates.length - 1] ?? "",
