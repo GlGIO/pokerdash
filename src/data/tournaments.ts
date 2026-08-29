@@ -473,4 +473,16 @@ export const tournaments: Tournament[] = [
       ],
     },
   },
+  {
+    id: 23,
+    date: "2026-08-29",
+    buyIn: 30,
+    rebuy: 20,
+    pot: 310,
+    podium: [
+      { place: 1, player: "João Marcos", prize: 155 },
+      { place: 2, player: "Giovanni", prize: 93 },
+      { place: 3, player: "João Rafael", prize: 62 },
+    ],
+  },
 ];
