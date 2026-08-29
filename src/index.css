@@ -1,5 +1,15 @@
 @import url("https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap");
 
+/* m8x11 — bitmap monospace por mantacid, inspirada no m6x11 do Balatro.
+   Livre com atribuição (github.com/mantacid/m8x11). Usada só nos números:
+   dígitos limpos e monoespaçados que alinham as cifras. */
+@font-face {
+  font-family: "m8x11";
+  src: url("/fonts/m8x11.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════════
    POKERZINHO — pele Balatro
    Mesa de feltro · tipografia pixel · cartas adesivo · cores do baralho.
@@ -73,11 +83,11 @@ button {
   border: none;
 }
 
-/* Números em pixel, tabulares. */
+/* Números na m8x11 (monoespaçada) — dígitos limpos e alinhados.
+   !important para vencer as regras por elemento que fixam a Pixelify. */
 .fig {
-  font-family: var(--pixel);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
+  font-family: "m8x11", var(--pixel) !important;
+  letter-spacing: 0.02em;
 }
 
 :focus-visible {

@@ -54,7 +54,11 @@ tinta escura; texto sobre painel/mesa usa creme/branco.
   Usada em título, números grandes, rótulos, botões.
 - **Corpo/leitura** — `Hanken Grotesk`. Textos longos, notas e descrições, onde a
   pixel cansaria.
-- **Números** — a própria pixel, tabular, para alinhar tabelas e cifras.
+- **Números** — `m8x11` (bitmap monoespaçada de mantacid, inspirada no m6x11;
+  livre com atribuição, [github.com/mantacid/m8x11](https://github.com/mantacid/m8x11),
+  auto-hospedada em `public/fonts/`). Os dígitos da Pixelify Sans são ambíguos
+  (5≈S, 0≈O); a m8x11 tem dígitos limpos e monoespaçados que alinham as cifras.
+  Aplicada via classe `.fig`.
 
 Escala grande e com peso. Título em caixa e bem espaçado; nada de sutileza — é
 fliperama.

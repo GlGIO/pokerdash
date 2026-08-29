@@ -21,7 +21,7 @@ export function ChampionFeature({
             {champion.prize != null && (
               <span className="fig champ__prize">{money(champion.prize)}</span>
             )}
-            <span className="champ__ctx">
+            <span className="champ__ctx fig">
               Torneio {champion.tournamentId} · {formatDate(champion.date)}
             </span>
           </p>
