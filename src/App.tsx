@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./App.css";
-import { tournaments } from "./data/tournaments";
+import type { Tournament } from "./data/types";
+import { fetchTournaments } from "./live/api";
 import {
   computeRanking,
   computeTotals,
@@ -17,16 +18,30 @@ import { Ledger } from "./components/Ledger";
 import { Notes } from "./components/Notes";
 
 export default function App() {
-  const seasons = useMemo(() => seasonsOf(tournaments), []);
+  // Torneios agora moram no Neon; buscamos pela API na montagem.
+  const [tournaments, setTournaments] = useState<Tournament[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
-  // Padrão: a temporada corrente (ano atual). Se ainda não houve torneio neste
-  // ano, cai para "Todas" para não abrir vazio.
-  const [season, setSeason] = useState<string>(() => {
+  useEffect(() => {
+    fetchTournaments()
+      .then(setTournaments)
+      .catch(() => setLoadError(true));
+  }, []);
+
+  const all = useMemo(() => tournaments ?? [], [tournaments]);
+  const seasons = useMemo(() => seasonsOf(all), [all]);
+
+  // Temporada corrente (ano atual) por padrão; se ainda não houve torneio neste
+  // ano, cai para "Todas". `null` = automático (segue os dados sem effect).
+  const autoSeason = useMemo(() => {
     const year = String(new Date().getFullYear());
     return seasons.includes(year) ? year : "all";
-  });
+  }, [seasons]);
+  const [seasonChoice, setSeasonChoice] = useState<string | null>(null);
+  const season = seasonChoice ?? autoSeason;
   const [player, setPlayer] = useState<string | null>(null);
-  const filtered = useMemo(() => bySeason(tournaments, season), [season]);
+
+  const filtered = useMemo(() => bySeason(all, season), [all, season]);
 
   const ranking = useMemo(() => computeRanking(filtered), [filtered]);
   const totals = useMemo(() => computeTotals(filtered), [filtered]);
@@ -34,13 +49,25 @@ export default function App() {
   const records = useMemo(() => computeRecords(filtered, ranking), [filtered, ranking]);
 
   function toggleSeason(s: string) {
-    setSeason(s);
+    setSeasonChoice(s); // escolha manual manda
     setPlayer(null); // troca de temporada limpa o recorte de jogador
   }
 
   function togglePlayer(p: string) {
     setPlayer((cur) => (cur === p ? null : p));
     document.getElementById("torneios")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  if (tournaments === null) {
+    return (
+      <div className="almanac">
+        <div className="wrap">
+          <p className="almanac__loading">
+            {loadError ? "Não foi possível carregar os torneios." : "Carregando o almanaque…"}
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (

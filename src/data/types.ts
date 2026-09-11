@@ -50,3 +50,52 @@ export interface Tournament {
   /** Detalhe de rebuys por jogador, quando a lista foi postada no grupo. */
   rebuys?: RebuyBreakdown;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Torneio AO VIVO
+//
+// Um único estado ativo por vez, guardado no Neon (linha `id = "current"`).
+// O controle (/live) grava o estado inteiro; a TV (/tv) só lê, por polling.
+// O relógio conta localmente a partir de `levelEndsAt` (timestamp absoluto),
+// então o polling pode ser lento sem travar a contagem.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface LivePlayer {
+  id: string;
+  name: string;
+  /** Quantidade de rebuys deste jogador. */
+  rebuys: number;
+}
+
+export interface LiveTimer {
+  /** true = contando; false = pausado. */
+  running: boolean;
+  /** Nível atual (1-based). */
+  level: number;
+  smallBlind: number;
+  bigBlind: number;
+  /** Ante opcional (0 = sem ante). */
+  ante: number;
+  /** Duração configurada do nível atual, em ms. */
+  levelDurationMs: number;
+  /** Quando `running`: epoch ms em que o nível termina. */
+  levelEndsAt: number | null;
+  /** Quando pausado: ms restantes no nível. */
+  remainingMs: number | null;
+}
+
+export interface LiveState {
+  /** Sempre "current" (linha única no banco). */
+  id: string;
+  /** Data ISO (yyyy-mm-dd) do torneio. */
+  date: string;
+  buyIn: number;
+  rebuy: number;
+  /** epoch ms do início do torneio. */
+  startedAt: number;
+  players: LivePlayer[];
+  timer: LiveTimer;
+  status: "running" | "finished";
+  /** epoch ms da última atualização (preenchido pelo servidor). */
+  updatedAt?: number;
+}

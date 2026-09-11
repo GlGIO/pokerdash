@@ -1000,3 +1000,12 @@
     gap: 4px;
   }
 }
+
+/* Estado de carregamento do almanaque (dados vêm da API agora). */
+.almanac__loading {
+  font-family: var(--pixel);
+  font-size: 20px;
+  color: var(--cream-soft);
+  text-align: center;
+  padding: 22vh 0;
+}

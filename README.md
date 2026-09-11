@@ -1,16 +1,32 @@
 # Pokerzinho 🃏
 
-Ranking geral e histórico dos torneios de poker do grupo. Site estático em
-**Vite + React + TypeScript**, com todos os dados versionados no próprio repo.
-Ranking, totais e pódios são **calculados automaticamente** a partir da lista de
-torneios — você só cadastra o torneio, o resto se atualiza sozinho.
+Ranking, histórico **e torneio ao vivo** dos jogos de poker do grupo. Front em
+**Vite + React + TypeScript**; dados no **Neon (Postgres)** via funções
+serverless da **Vercel**. Ranking, totais e pódios são **calculados
+automaticamente** a partir dos torneios.
+
+Três telas (mesma URL, caminhos diferentes):
+
+| Rota    | Para quê |
+|---------|----------|
+| `/`     | Dashboard — ranking, recordes, histórico. |
+| `/live` | Controle do torneio ao vivo (celular): jogadores, rebuys, timer/blinds. Protegido por PIN. |
+| `/tv`   | Tela da TV — timer gigante, blinds e total na mesa. Só leitura, atualiza por polling. |
+
+Ao **encerrar** em `/live` você escolhe o pódio 1º/2º/3º e o torneio é gravado no
+banco, aparecendo no ranking na hora.
 
 ## Rodar localmente
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
+cp .env.example .env   # preencha DATABASE_URL (Neon) e LIVE_TOKEN
+npm run db:setup       # cria as tabelas e semeia o histórico de tournaments.ts
+npm run dev            # http://localhost:5173
 ```
+
+O `npm run dev` também serve a API (`/api/*`) via um middleware do Vite, igual à
+Vercel — não precisa de `vercel dev`.
 
 Outros comandos:
 
@@ -19,10 +35,24 @@ npm run build    # gera o site em dist/ (roda o type-check antes)
 npm run preview  # serve o build de produção localmente
 ```
 
-## Adicionar um torneio novo
+## Deploy na Vercel
 
-Todos os dados ficam em [`src/data/tournaments.ts`](src/data/tournaments.ts).
-Para lançar o torneio do mês, copie o último bloco, incremente o `id` e preencha:
+1. Importe o repo na Vercel (framework detectado: **Vite**; a pasta `api/` vira
+   funções serverless automaticamente).
+2. Em **Settings → Environment Variables**, configure `DATABASE_URL` e
+   `LIVE_TOKEN` (os mesmos do `.env`).
+3. Rode `npm run db:setup` uma vez (local, com o `.env` apontando pro Neon) para
+   criar as tabelas e semear o histórico.
+
+O `LIVE_TOKEN` é o PIN que a tela `/live` pede para poder gravar; a `/tv` não
+precisa dele. Guarde-o só com quem vai operar o torneio.
+
+## Adicionar um torneio manualmente
+
+O jeito normal de lançar um torneio é jogar ao vivo em `/live` e **Encerrar** — o
+registro entra no banco sozinho. Para lançar/corrigir na mão, o histórico-semente
+fica em [`src/data/tournaments.ts`](src/data/tournaments.ts); edite e rode
+`npm run db:setup` (faz *upsert* por `id`, não duplica). Formato de um bloco:
 
 ```ts
 {
@@ -50,18 +80,30 @@ componente. Regras de contagem e ordenação ficam em
 ## Estrutura
 
 ```
+api/
+  _handlers.ts        lógica da API (GET/POST torneios, GET/PUT/DELETE live)
+  tournaments.ts      função serverless /api/tournaments (Vercel)
+  live.ts             função serverless /api/live (Vercel)
+scripts/
+  db-setup.ts         cria as tabelas no Neon e semeia o histórico
 src/
   data/
-    types.ts          modelo de dados (Tournament, PodiumEntry, ...)
-    tournaments.ts     ← a fonte da verdade; edite aqui
+    types.ts          modelo de dados (Tournament + LiveState, ...)
+    tournaments.ts    histórico-semente para popular o banco
   lib/
     stats.ts          ranking, totais, recordes, campeão e filtro por temporada
     format.ts         formatação de R$, datas e contagens
-  components/         Masthead, Controls (filtros), ChampionFeature,
-                      Leaderboard, PotChart, Ledger, Notes
-  App.tsx / App.css   página + estilos
+  live/
+    api.ts            cliente HTTP; logic.ts   cálculos + helpers do timer
+    LiveControl.tsx   tela /live (controle);  TvDisplay.tsx  tela /tv
+  components/         Masthead, Controls, ChampionFeature, Leaderboard,
+                      PotChart, Ledger, Notes
+  App.tsx / App.css   dashboard + estilos (busca torneios da API)
+  main.tsx            roteia / , /live e /tv
   index.css           tokens de design (paleta e fontes)
 ```
+
+O dev server serve a API via plugin em [`vite.config.ts`](vite.config.ts).
 
 O visual segue a direção descrita em [`design.md`](design.md) — pele inspirada
 em **Balatro** (mesa de feltro, tipografia pixel, cartas adesivo). Há filtro por
