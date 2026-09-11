@@ -1,6 +1,6 @@
 // Função serverless da Vercel: /api/tournaments
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { handleTournaments } from "./_handlers";
+import { handleTournaments } from "./_handlers.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const result = await handleTournaments({
