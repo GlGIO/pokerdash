@@ -204,6 +204,8 @@ function TimerPanel({
   const t = state.timer;
   const rem = remainingMs(t, now);
   const running = t.running && rem > 0;
+  const pct = t.levelDurationMs > 0 ? Math.max(0, Math.min(100, (rem / t.levelDurationMs) * 100)) : 0;
+  const low = running && rem <= 60_000;
 
   function setTimer(fn: (timer: LiveState["timer"]) => LiveState["timer"]) {
     update((s) => ({ ...s, timer: fn(s.timer) }));
@@ -259,8 +261,12 @@ function TimerPanel({
         <span className="ctl__elapsed">rodando {elapsedLabel(state.startedAt, now)}</span>
       </div>
 
-      <div className={`ctl__clock fig${!running ? " is-paused" : ""}${rem === 0 ? " is-up" : ""}`}>
+      <div className={`ctl__clock fig${!running ? " is-paused" : ""}${low ? " is-low" : ""}${rem === 0 ? " is-up" : ""}`}>
         {formatClock(rem)}
+      </div>
+
+      <div className="ctl__progress" aria-hidden>
+        <span className={`ctl__progressfill${low ? " is-low" : ""}`} style={{ width: `${pct}%` }} />
       </div>
 
       <div className="ctl__timerbtns">

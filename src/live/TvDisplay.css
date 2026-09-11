@@ -1,18 +1,42 @@
-/* Tela da TV — torneio ao vivo. Números gigantes, mesa de feltro, pixel.
-   Pensada para ser aberta em fullscreen numa TV/monitor. */
+/* ═══════════════════════════════════════════════════════════════════════════
+   Tela da TV — torneio ao vivo. Mesma pele Balatro do almanaque (ver design.md):
+   mesa de feltro, número é personagem (contorno grosso + sombra dura), cartas
+   adesivo. Pensada para fullscreen numa TV. ─────────────────────────────────── */
 
 .tv {
+  position: relative;
   height: 100vh;
   height: 100dvh;
-  padding: clamp(16px, 3vw, 48px);
+  padding: clamp(16px, 3vw, 46px);
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 2vh, 28px);
+  gap: clamp(12px, 1.8vh, 26px);
   font-family: var(--pixel);
   color: var(--cream);
   background:
-    radial-gradient(120% 120% at 50% 0%, var(--felt) 0%, var(--felt-deep) 70%, var(--felt-shadow) 100%);
+    radial-gradient(140% 110% at 50% -8%, var(--felt) 0%, var(--felt-deep) 55%, var(--felt-shadow) 100%);
   overflow: hidden;
+}
+.tv::before {
+  /* textura de feltro + vinheta, igual ao almanaque */
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 4px 4px;
+  mix-blend-mode: overlay;
+}
+.tv::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 clamp(80px, 16vw, 240px) rgba(6, 26, 18, 0.65);
+}
+.tv > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* Mensagens (carregando / sem torneio) */
@@ -21,52 +45,69 @@
   justify-content: center;
   text-align: center;
   font-size: clamp(22px, 4vw, 40px);
+  color: var(--cream-soft);
   gap: 18px;
 }
 .tv__suits {
   font-size: clamp(40px, 8vw, 90px);
-  letter-spacing: 0.12em;
-  filter: drop-shadow(3px 3px 0 var(--shadow));
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  filter: drop-shadow(4px 4px 0 var(--felt-shadow));
 }
 .tv__hint {
   color: var(--cream-faint);
   font-size: 0.55em;
 }
 
-/* Topo */
+/* ── Topo: pílulas (marca + AO VIVO) ─────────────────────────────────────── */
 .tv__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 .tv__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6ch;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  font-size: clamp(18px, 2.4vw, 34px);
+  letter-spacing: 0.12em;
+  font-size: clamp(15px, 1.9vw, 26px);
   color: var(--cream-soft);
+  background: var(--panel);
+  border: 3px solid var(--line);
+  border-radius: 999px;
+  padding: clamp(6px, 0.9vw, 12px) clamp(14px, 1.6vw, 26px);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 .tv__live {
   display: inline-flex;
   align-items: center;
-  gap: 0.5ch;
+  gap: 0.6ch;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  font-size: clamp(14px, 1.8vw, 24px);
-  color: var(--red);
+  letter-spacing: 0.12em;
+  font-size: clamp(14px, 1.6vw, 24px);
+  color: #2a0b08;
+  background: var(--red);
+  border: 3px solid var(--line);
+  border-radius: 999px;
+  padding: clamp(6px, 0.9vw, 12px) clamp(14px, 1.6vw, 24px);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 .tv__live b {
   width: 0.7em;
   height: 0.7em;
   border-radius: 50%;
-  background: var(--red);
-  box-shadow: 0 0 0 4px rgba(254, 95, 85, 0.25);
+  background: #2a0b08;
   animation: tv-pulse 1.6s ease-in-out infinite;
 }
+.tv__suit--r { color: var(--red); }
+.tv__suit--b { color: var(--blue); }
 @keyframes tv-pulse {
-  50% { opacity: 0.35; }
+  50% { opacity: 0.25; }
 }
 
-/* Grade principal */
+/* ── Grade principal ─────────────────────────────────────────────────────── */
 .tv__grid {
   flex: 1;
   min-height: 0;
@@ -77,117 +118,165 @@
     "clock  blinds"
     "clock  pot"
     "stats  stats";
-  gap: clamp(12px, 1.6vw, 26px);
-  align-content: stretch;
+  gap: clamp(12px, 1.5vw, 24px);
 }
 
-/* Painel base (adesivo) */
+/* Carta adesivo (base) */
 .tv__clockwrap,
 .tv__blinds,
 .tv__pot,
 .tv__stats {
-  border: 4px solid var(--line);
-  border-radius: 18px;
+  border: 3px solid var(--line);
+  border-radius: 20px;
   box-shadow: 8px 8px 0 var(--shadow);
   background: var(--panel);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: clamp(12px, 2vw, 28px);
+  padding: clamp(12px, 2vw, 30px);
   min-width: 0;
 }
 
-/* Relógio */
+/* Relógio — o herói */
 .tv__clockwrap {
   grid-area: clock;
-  background: linear-gradient(180deg, var(--panel-2), var(--panel));
-  gap: clamp(6px, 1vh, 16px);
+  gap: clamp(8px, 1.4vh, 22px);
+  background:
+    radial-gradient(120% 120% at 50% 0%, var(--panel-2), var(--panel) 70%);
 }
 .tv__level {
-  font-size: clamp(20px, 2.6vw, 40px);
-  color: var(--gold);
-  letter-spacing: 0.08em;
+  font-size: clamp(16px, 2vw, 32px);
+  letter-spacing: 0.06em;
+  color: #4a3200;
+  background: var(--gold);
+  border: 3px solid var(--line);
+  border-radius: 999px;
+  padding: clamp(3px, 0.5vw, 8px) clamp(12px, 1.4vw, 22px);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 .tv__clock {
-  font-size: clamp(64px, 15vw, 300px);
-  line-height: 0.9;
+  font-size: clamp(64px, 15.5vw, 320px);
+  line-height: 0.86;
   color: var(--cream);
-  text-shadow: 6px 6px 0 var(--felt-shadow);
   white-space: nowrap;
+  -webkit-text-stroke: clamp(2px, 0.6vw, 7px) var(--line);
+  paint-order: stroke fill;
+  text-shadow: clamp(4px, 0.9vw, 9px) clamp(5px, 1vw, 10px) 0 var(--felt-shadow);
 }
 .tv__clock.is-paused {
   color: var(--cream-faint);
 }
+.tv__clock.is-low {
+  color: var(--gold);
+}
 .tv__clockstate {
-  font-size: clamp(16px, 2vw, 30px);
-  letter-spacing: 0.14em;
+  font-size: clamp(14px, 1.7vw, 28px);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cream-soft);
 }
 
-/* Blinds */
+/* Barra chunky do nível (a assinatura) */
+.tv__progress {
+  width: min(92%, 1000px);
+  height: clamp(14px, 1.7vw, 28px);
+  background: var(--felt-deep);
+  border: 3px solid var(--line);
+  border-radius: 999px;
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.tv__progressfill {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 999px 0 0 999px;
+  transition: width 1s linear, background 0.3s;
+}
+.tv__progressfill.is-low {
+  background: var(--red);
+}
+
+/* Blinds — chips (azul) */
 .tv__blinds {
   grid-area: blinds;
-  background: linear-gradient(180deg, #0b3f66, var(--panel));
+  gap: clamp(4px, 0.8vh, 12px);
+  background:
+    radial-gradient(120% 130% at 50% 0%, #0b3f66, var(--panel) 72%);
   overflow: hidden;
 }
 .tv__blindslabel {
-  font-size: clamp(16px, 1.8vw, 28px);
-  letter-spacing: 0.14em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5ch;
+  font-size: clamp(14px, 1.6vw, 26px);
+  letter-spacing: 0.1em;
   color: var(--blue);
 }
 .tv__blindsval {
-  font-size: clamp(36px, 5.4vw, 104px);
+  font-size: clamp(38px, 5.6vw, 108px);
   line-height: 1;
   color: var(--cream);
   white-space: nowrap;
+  -webkit-text-stroke: clamp(1px, 0.3vw, 3px) var(--line);
+  paint-order: stroke fill;
+  text-shadow: 3px 4px 0 var(--felt-shadow);
 }
 .tv__ante {
-  font-size: clamp(16px, 2vw, 30px);
+  font-size: clamp(15px, 1.8vw, 28px);
   color: var(--cream-faint);
 }
 
-/* Pote */
+/* Pote — dinheiro (dourado) */
 .tv__pot {
   grid-area: pot;
-  background: linear-gradient(180deg, #4a3410, var(--panel));
+  gap: clamp(4px, 0.8vh, 12px);
+  background:
+    radial-gradient(120% 130% at 50% 0%, #4a3410, var(--panel) 72%);
   overflow: hidden;
 }
 .tv__potlabel {
-  font-size: clamp(16px, 1.8vw, 28px);
-  letter-spacing: 0.14em;
+  font-size: clamp(14px, 1.6vw, 26px);
+  letter-spacing: 0.1em;
   color: var(--gold);
 }
 .tv__potval {
-  font-size: clamp(40px, 6vw, 120px);
+  font-size: clamp(40px, 6.4vw, 124px);
   line-height: 1;
   color: var(--gold);
-  text-shadow: 5px 5px 0 var(--felt-shadow);
   white-space: nowrap;
+  -webkit-text-stroke: clamp(1px, 0.35vw, 4px) var(--line);
+  paint-order: stroke fill;
+  text-shadow: clamp(3px, 0.6vw, 6px) clamp(4px, 0.7vw, 7px) 0 var(--felt-shadow);
 }
 
-/* Contadores */
+/* Contadores — tiles quietos */
 .tv__stats {
   grid-area: stats;
   flex-direction: row;
   justify-content: space-around;
-  gap: 12px;
+  gap: clamp(8px, 1.5vw, 20px);
+  background: var(--panel);
 }
 .tv__stat {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  min-width: 0;
 }
 .tv__statnum {
-  font-size: clamp(34px, 5vw, 78px);
+  font-size: clamp(30px, 4.6vw, 76px);
   line-height: 1;
   color: var(--cream);
+  white-space: nowrap;
 }
+.tv__stat:nth-child(1) .tv__statnum { color: var(--blue); }
+.tv__stat:nth-child(2) .tv__statnum { color: var(--red); }
 .tv__statlabel {
-  font-size: clamp(13px, 1.4vw, 22px);
-  letter-spacing: 0.1em;
+  font-size: clamp(12px, 1.3vw, 22px);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cream-faint);
 }
@@ -196,13 +285,13 @@
 .tv__foot {
   text-align: center;
   color: var(--cream-soft);
-  font-size: clamp(14px, 1.6vw, 24px);
-  letter-spacing: 0.06em;
+  font-size: clamp(13px, 1.5vw, 24px);
+  letter-spacing: 0.05em;
 }
 
 /* Flash de "subiu o blind" */
 .tv--flash .tv__clock {
-  animation: tv-flash 0.8s steps(2, jump-none) infinite;
+  animation: tv-flash 0.7s steps(1, end) infinite;
 }
 .tv--flash .tv__clockstate {
   color: var(--red);
@@ -225,7 +314,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tv__live b,
-  .tv--flash .tv__clock {
+  .tv--flash .tv__clock,
+  .tv__progressfill {
     animation: none;
+    transition: none;
   }
 }

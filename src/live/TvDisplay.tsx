@@ -69,29 +69,43 @@ export function TvDisplay() {
   const totals = liveTotals(state);
   const t = state.timer;
   const running = t.running && rem > 0;
+  const pct = t.levelDurationMs > 0 ? Math.max(0, Math.min(100, (rem / t.levelDurationMs) * 100)) : 0;
+  const low = running && rem <= 60_000; // último minuto do nível
 
   return (
     <div className={`tv${flash ? " tv--flash" : ""}`}>
       <header className="tv__top">
-        <span className="tv__brand">POKERZINHO</span>
+        <span className="tv__brand">
+          <span className="tv__suit tv__suit--r">♥</span> POKERZINHO
+        </span>
         <span className="tv__live" aria-hidden>
           <b /> AO VIVO
         </span>
       </header>
 
       <main className="tv__grid">
-        {/* Relógio + nível */}
+        {/* Relógio + nível — o herói */}
         <section className="tv__clockwrap">
-          <div className="tv__level fig">NÍVEL {t.level}</div>
-          <div className={`tv__clock fig${!running ? " is-paused" : ""}`}>{formatClock(rem)}</div>
+          <div className="tv__level">NÍVEL {t.level}</div>
+          <div className={`tv__clock fig${!running ? " is-paused" : ""}${low ? " is-low" : ""}`}>
+            {formatClock(rem)}
+          </div>
+          <div className="tv__progress" aria-hidden>
+            <span
+              className={`tv__progressfill${low ? " is-low" : ""}`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
           <div className="tv__clockstate">
-            {rem === 0 ? "SUBIU O BLIND!" : running ? "restante" : "pausado"}
+            {rem === 0 ? "SUBIU O BLIND ♠" : running ? "restante no nível" : "pausado"}
           </div>
         </section>
 
-        {/* Blinds */}
+        {/* Blinds — chips, sempre azul */}
         <section className="tv__blinds">
-          <div className="tv__blindslabel">BLINDS</div>
+          <div className="tv__blindslabel">
+            <span className="tv__suit tv__suit--b">♠</span> BLINDS
+          </div>
           <div className="tv__blindsval fig">
             {t.smallBlind} / {t.bigBlind}
           </div>

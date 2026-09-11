@@ -15,7 +15,6 @@ import { Controls } from "./components/Controls";
 import { ChampionFeature } from "./components/ChampionFeature";
 import { Leaderboard } from "./components/Leaderboard";
 import { Ledger } from "./components/Ledger";
-import { Notes } from "./components/Notes";
 
 export default function App() {
   // Torneios agora moram no Neon; buscamos pela API na montagem.
@@ -86,13 +85,12 @@ export default function App() {
         <ChampionFeature champion={champion} records={records} />
         <Leaderboard ranking={ranking} selected={player} onSelect={togglePlayer} />
         <Ledger tournaments={filtered} selectedPlayer={player} />
-        <Notes />
 
         <footer className="colofon-foot">
           <span className="colofon-foot__suits" aria-hidden>
             ♠ ♥ ♦ ♣
           </span>
-          <span>Apurado das mensagens do grupo · Pokerzinho</span>
+          <span>Pokerzinho</span>
         </footer>
       </div>
     </div>
