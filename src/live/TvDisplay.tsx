@@ -6,6 +6,17 @@ import "./TvDisplay.css";
 
 const POLL_MS = 4000;
 
+/**
+ * Font-size que encolhe conforme o texto cresce, para caber numa linha só
+ * dentro da caixa (blinds "2000 / 8000", pote "R$ 12.345", etc.).
+ */
+function fitFont(text: string, opts: { vw: number; px: number; min: number }): string {
+  const n = Math.max(1, text.length);
+  const vw = Math.min(opts.vw, (opts.vw * 6) / n);
+  const px = Math.min(opts.px, (opts.px * 6) / n);
+  return `clamp(${opts.min}px, ${vw.toFixed(2)}vw, ${Math.round(px)}px)`;
+}
+
 export function TvDisplay() {
   // undefined = carregando; null = sem torneio ativo.
   const [state, setState] = useState<LiveState | null | undefined>(undefined);
@@ -106,8 +117,13 @@ export function TvDisplay() {
           <div className="tv__blindslabel">
             <span className="tv__suit tv__suit--b">♠</span> BLINDS
           </div>
-          <div className="tv__blindsval fig">
-            {t.smallBlind} / {t.bigBlind}
+          <div
+            className="tv__blindsval fig"
+            style={{ fontSize: fitFont(`${t.smallBlind}/${t.bigBlind}`, { vw: 6.2, px: 120, min: 32 }) }}
+          >
+            {t.smallBlind}
+            <span className="tv__slash">/</span>
+            {t.bigBlind}
           </div>
           {t.ante > 0 && <div className="tv__ante fig">ante {t.ante}</div>}
         </section>
@@ -115,7 +131,12 @@ export function TvDisplay() {
         {/* Pote — dinheiro é sempre dourado */}
         <section className="tv__pot">
           <div className="tv__potlabel">TOTAL NA MESA</div>
-          <div className="tv__potval fig">{brl(totals.pot)}</div>
+          <div
+            className="tv__potval fig"
+            style={{ fontSize: fitFont(brl(totals.pot), { vw: 6.6, px: 124, min: 34 }) }}
+          >
+            {brl(totals.pot)}
+          </div>
         </section>
 
         {/* Contadores */}
