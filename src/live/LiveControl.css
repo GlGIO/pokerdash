@@ -559,3 +559,237 @@ input.fig {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ═══ Bounty / Main Event ═══════════════════════════════════════════════════ */
+
+.ctl__gold { color: var(--gold); }
+.ctl__muted { color: var(--cream-faint); }
+
+/* Link discreto (ações secundárias: preset, desfazer). */
+.ctl__link {
+  font-family: var(--pixel);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 0;
+}
+.ctl__link--center { align-self: center; }
+
+.ctl__row--3 .field { min-width: 0; }
+.ctl__split {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--cream-soft);
+  background: var(--panel-2);
+  border: 2px dashed var(--line-soft);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.ctl__check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--cream-soft);
+  cursor: pointer;
+}
+.ctl__check input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  accent-color: var(--gold);
+  flex: none;
+}
+.ctl__check b {
+  font-family: var(--pixel);
+  font-weight: 700;
+  color: var(--gold);
+}
+
+/* Painel do Main Event: moldura dourada, como a carta do campeão. */
+.panel--main {
+  border-color: var(--gold);
+  box-shadow: 6px 6px 0 var(--shadow), inset 0 0 0 2px rgba(255, 201, 60, 0.18);
+}
+
+/* Última eliminação + desfazer. */
+.ctl__lastko {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--cream);
+  background: rgba(254, 95, 85, 0.1);
+  border: 2px solid rgba(254, 95, 85, 0.45);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+/* Pergunta "Fez rebuy?" logo depois da eliminação. */
+.ctl__ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--panel-2);
+  border: 3px solid var(--red);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 15px;
+  color: var(--cream);
+  animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.ctl__asktitle {
+  font-family: var(--pixel);
+  font-size: 19px;
+  text-align: center;
+}
+
+/* Linha de jogador com bounty. */
+.ctl__pinfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ctl__pmeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.ctl__outtag {
+  font-family: var(--pixel);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cream-faint);
+  border: 2px solid var(--line-soft);
+  border-radius: 999px;
+  padding: 0 8px;
+}
+.ctl__player.is-out {
+  opacity: 0.5;
+  border-style: dashed;
+}
+.ctl__player.is-out .ctl__pname {
+  text-decoration: line-through;
+  text-decoration-color: var(--red);
+}
+.chip--ko {
+  background: var(--red);
+  color: #2a0b08;
+  font-size: 18px;
+}
+.chip:disabled {
+  opacity: 0.3;
+  box-shadow: none;
+}
+
+/* Histórico de eliminações. */
+.ctl__kolog summary {
+  font-family: var(--pixel);
+  font-size: 13px;
+  color: var(--cream-soft);
+  cursor: pointer;
+  padding: 4px 0;
+}
+.ctl__kolog ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ctl__kolog li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--cream);
+  border-bottom: 1px dashed var(--line-soft);
+}
+.ctl__kotime { color: var(--cream-faint); font-size: 13px; }
+.ctl__kotext { flex: 1; }
+
+/* Folha "Quem eliminou?" — sobe de baixo como uma carta. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+}
+.sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 26, 18, 0.72);
+}
+.sheet__card {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  max-height: 82vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  background: var(--panel);
+  border: 3px solid var(--red);
+  border-radius: 18px;
+  box-shadow: 6px 6px 0 var(--shadow);
+  animation: rise 0.28s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+.sheet__eyebrow {
+  font-family: var(--pixel);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--red);
+}
+.sheet__title {
+  font-family: var(--pixel);
+  font-size: 24px;
+  color: var(--cream);
+}
+.sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.sheet__pick {
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.sheet__count {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.sheet__hint {
+  font-size: 14px;
+  color: var(--cream-faint);
+  text-align: center;
+}
+@keyframes rise {
+  from { transform: translateY(40px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ctl__ask, .sheet__card { animation: none; }
+}
+
+@media (max-width: 420px) {
+  .ctl__row--3 { flex-wrap: wrap; }
+  .ctl__row--3 .field { flex-basis: calc(50% - 6px); }
+}

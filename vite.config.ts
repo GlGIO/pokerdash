@@ -6,10 +6,28 @@ import type { IncomingMessage } from "node:http";
 // Em produção a Vercel serve /api/* como funções serverless (pasta `api/`).
 // No `npm run dev` não há Vercel, então este plugin mapeia as mesmas rotas
 // para os mesmos handlers, lendo o corpo e devolvendo JSON.
+//
+// Com `npm run dev:mock` (vite --mode mock) os dados ficam em memória, semeados com
+// o histórico do repositório — para ensaiar sem tocar no Neon de produção.
 function apiDevServer(): Plugin {
   return {
     name: "pokerzinho-api-dev",
     configureServer(server) {
+      const mock = server.config.mode === "mock";
+      if (mock) server.config.logger.info("  ♠ API em modo MOCK (memória) — nada vai para o Neon");
+      let handlers: ReturnType<typeof import("./api/_handlers.ts").createHandlers> | null = null;
+      const getHandlers = async () => {
+        if (handlers) return handlers;
+        const mod = await import("./api/_handlers.ts");
+        if (mock) {
+          const { createMemoryStore } = await import("./api/_memory.ts");
+          handlers = mod.createHandlers(createMemoryStore(), { requireToken: false });
+        } else {
+          handlers = { handleTournaments: mod.handleTournaments, handleLive: mod.handleLive };
+        }
+        return handlers;
+      };
+
       const routes: Record<string, "tournaments" | "live"> = {
         "/api/tournaments": "tournaments",
         "/api/live": "live",
@@ -23,7 +41,7 @@ function apiDevServer(): Plugin {
         try {
           const body = await readJsonBody(req);
           const token = (req.headers["x-live-token"] as string | undefined) ?? undefined;
-          const { handleTournaments, handleLive } = await import("./api/_handlers.ts");
+          const { handleTournaments, handleLive } = await getHandlers();
           const handler = which === "tournaments" ? handleTournaments : handleLive;
           const result = await handler({ method: req.method ?? "GET", query: {}, body, token });
           res.statusCode = result.status;

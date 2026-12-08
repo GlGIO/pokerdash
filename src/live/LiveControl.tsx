@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { LivePlayer, LiveState, PodiumEntry, Tournament } from "../data/types";
 import { clearLive, createTournament, fetchLive, getToken, putLive, setToken } from "./api";
 import { createSaver, type SaveStatus } from "./saver";
 import { parseMoney } from "../lib/format";
 import {
+  addKnockout,
   adjustTimer,
   brl,
   elapsedLabel,
   formatClock,
+  hunters,
+  isOut,
+  koCheck,
+  lastStanding,
   liveTotals,
   newLiveState,
+  possibleHunters,
+  rebuyAfterKnockout,
   remainingMs,
+  removeKnockout,
+  removePlayer,
   setLevelDuration,
   splitNewNames,
+  timesEliminated,
   toTournamentDraft,
   uid,
 } from "./logic";
@@ -143,9 +154,9 @@ export function LiveControl() {
         <FinishedCard tournament={finished} onNew={() => setFinished(null)} />
       ) : state === null ? (
         <SetupForm
-          onStart={(buyIn, rebuy) => {
+          onStart={(buyIn, rebuy, opts) => {
             setFinished(null);
-            commit(newLiveState(buyIn, rebuy));
+            commit(newLiveState(buyIn, rebuy, opts));
           }}
         />
       ) : (
@@ -229,53 +240,94 @@ function TopBar({
 }
 
 // ── Início de torneio ────────────────────────────────────────────────────────
-function SetupForm({ onStart }: { onStart: (buyIn: number, rebuy: number) => void }) {
+const MAIN_EVENT_PRESET = { buyIn: "100", rebuy: "60", bounty: "30" };
+
+function SetupForm({
+  onStart,
+}: {
+  onStart: (buyIn: number, rebuy: number, opts: { bounty: number; mainEvent: boolean }) => void;
+}) {
   const [buyIn, setBuyIn] = useState("30");
   const [rebuy, setRebuy] = useState("20");
+  const [bounty, setBounty] = useState("0");
+  const [mainEvent, setMainEvent] = useState(false);
   const [err, setErr] = useState("");
 
-  function start() {
-    const b = parseMoney(buyIn);
-    const r = parseMoney(rebuy);
-    if (b == null || r == null) {
-      setErr(`Valor inválido em ${b == null ? "buy-in" : "rebuy"}. Use só números, ex.: 100 ou 62,50.`);
-      return;
-    }
-    onStart(b, r);
+  const b = parseMoney(buyIn);
+  const r = parseMoney(rebuy);
+  const h = parseMoney(bounty);
+  const hasBounty = h != null && h > 0;
+
+  function applyPreset() {
+    setBuyIn(MAIN_EVENT_PRESET.buyIn);
+    setRebuy(MAIN_EVENT_PRESET.rebuy);
+    setBounty(MAIN_EVENT_PRESET.bounty);
+    setMainEvent(true);
+    setErr("");
   }
 
+  function start() {
+    const bad = b == null ? "buy-in" : r == null ? "rebuy" : h == null ? "bounty" : null;
+    if (bad) {
+      setErr(`Valor inválido em ${bad}. Use só números, ex.: 100 ou 62,50.`);
+      return;
+    }
+    onStart(b!, r!, { bounty: h!, mainEvent });
+  }
+
+  const field = (label: string, value: string, set: (v: string) => void) => (
+    <label className="field">
+      {label}
+      <input
+        className="fig"
+        inputMode="decimal"
+        value={value}
+        aria-invalid={parseMoney(value) == null}
+        onChange={(e) => {
+          set(e.target.value);
+          setErr("");
+        }}
+      />
+    </label>
+  );
+
   return (
-    <section className="panel">
-      <h2 className="panel__title">Iniciar torneio</h2>
-      <p className="panel__sub">Hoje · {new Date().toLocaleDateString("pt-BR")}</p>
-      <div className="ctl__row">
-        <label className="field">
-          Buy-in (R$)
-          <input
-            className="fig"
-            inputMode="decimal"
-            value={buyIn}
-            aria-invalid={parseMoney(buyIn) == null}
-            onChange={(e) => {
-              setBuyIn(e.target.value);
-              setErr("");
-            }}
-          />
-        </label>
-        <label className="field">
-          Rebuy (R$)
-          <input
-            className="fig"
-            inputMode="decimal"
-            value={rebuy}
-            aria-invalid={parseMoney(rebuy) == null}
-            onChange={(e) => {
-              setRebuy(e.target.value);
-              setErr("");
-            }}
-          />
-        </label>
+    <section className={`panel${mainEvent ? " panel--main" : ""}`}>
+      <div className="panel__head">
+        <h2 className="panel__title">{mainEvent ? "Iniciar Main Event" : "Iniciar torneio"}</h2>
+        {!mainEvent && (
+          <button className="ctl__link" onClick={applyPreset}>
+            usar valores do Main Event
+          </button>
+        )}
       </div>
+      <p className="panel__sub">Hoje · {new Date().toLocaleDateString("pt-BR")}</p>
+      <div className="ctl__row ctl__row--3">
+        {field("Buy-in (R$)", buyIn, setBuyIn)}
+        {field("Rebuy (R$)", rebuy, setRebuy)}
+        {field("Bounty (R$)", bounty, setBounty)}
+      </div>
+
+      {hasBounty && b != null && r != null && (
+        <p className="ctl__split fig">
+          Buy-in {brl(b)} → {brl(Math.max(0, b - h!))} pote + {brl(h!)} cabeça
+          <br />
+          Rebuy {brl(r)} → {brl(Math.max(0, r - h!))} pote + {brl(h!)} cabeça
+        </p>
+      )}
+      {hasBounty && b != null && r != null && (h! > r || h! >= b) && (
+        <p className="ctl__notice">
+          A cabeça está maior que o {h! >= b ? "buy-in" : "rebuy"} — confira os valores.
+        </p>
+      )}
+
+      <label className="ctl__check">
+        <input type="checkbox" checked={mainEvent} onChange={(e) => setMainEvent(e.target.checked)} />
+        <span>
+          <b>Main Event</b> · edição especial de fim de ano (vale troféu)
+        </span>
+      </label>
+
       {err && (
         <p className="ctl__err" role="alert">
           {err}
@@ -476,7 +528,19 @@ function PlayersPanel({
 }) {
   const [name, setName] = useState("");
   const [notice, setNotice] = useState("");
+  // Fluxo de eliminação: escolhe quem eliminou → pergunta do rebuy.
+  const [koFor, setKoFor] = useState<string | null>(null);
+  const [askRebuy, setAskRebuy] = useState<string | null>(null); // id do knockout
   const totals = liveTotals(state);
+  const withBounty = state.bounty > 0;
+  const byId = new Map(state.players.map((p) => [p.id, p]));
+  const huntCount = new Map(hunters(state).map((h) => [h.id, h.knockouts]));
+  const lastKo = state.knockouts.at(-1);
+
+  // Vivos primeiro; quem está fora vai para o fim (mantendo a ordem de entrada).
+  const ordered = [...state.players].sort(
+    (a, b) => Number(isOut(state, a.id)) - Number(isOut(state, b.id)),
+  );
 
   function addPlayers(raw: string) {
     // aceita colar vários nomes (linhas ou vírgulas); ignora quem já está na mesa
@@ -503,9 +567,29 @@ function PlayersPanel({
     }));
   }
 
-  function remove(id: string) {
-    update((s) => ({ ...s, players: s.players.filter((p) => p.id !== id) }));
+  function eliminate(hunterId: string) {
+    if (!koFor) return;
+    const id = uid();
+    update((s) => addKnockout(s, koFor, hunterId, id));
+    setKoFor(null);
+    setAskRebuy(id);
   }
+
+  function answerRebuy(yes: boolean) {
+    if (yes && askRebuy) {
+      const id = askRebuy;
+      update((s) => rebuyAfterKnockout(s, id));
+    }
+    setAskRebuy(null);
+  }
+
+  function undo(id: string) {
+    update((s) => removeKnockout(s, id));
+    if (askRebuy === id) setAskRebuy(null);
+  }
+
+  const koPlayer = koFor ? byId.get(koFor) : null;
+  const askKo = askRebuy ? state.knockouts.find((k) => k.id === askRebuy) : null;
 
   return (
     <section className="panel">
@@ -539,38 +623,165 @@ function PlayersPanel({
       )}
 
       <div className="ctl__totals">
-        <span>
-          <b className="fig">{totals.entries}</b> jogadores
-        </span>
+        {withBounty ? (
+          <span>
+            <b className="fig">{totals.alive}</b> de <b className="fig">{totals.entries}</b> vivos
+          </span>
+        ) : (
+          <span>
+            <b className="fig">{totals.entries}</b> jogadores
+          </span>
+        )}
         <span>
           <b className="fig">{totals.totalRebuys}</b> rebuys
         </span>
+        {withBounty && (
+          <span>
+            cabeças <b className="fig ctl__gold">{brl(totals.bountyPool)}</b>
+          </span>
+        )}
         <span>
           buy-in <b className="fig">{brl(state.buyIn)}</b> · rebuy{" "}
           <b className="fig">{brl(state.rebuy)}</b>
         </span>
       </div>
 
+      {withBounty && lastKo && !askKo && (
+        <div className="ctl__lastko" role="status">
+          <span>
+            💀 <b>{byId.get(lastKo.eliminatedId)?.name}</b> por <b>{byId.get(lastKo.byId)?.name}</b>
+            {lastKo.rebuy && <span className="ctl__muted"> · voltou</span>}
+          </span>
+          <button className="ctl__link" onClick={() => undo(lastKo.id)}>
+            Desfazer
+          </button>
+        </div>
+      )}
+
+      {askKo && (
+        <div className="ctl__ask" role="dialog" aria-label="Fez rebuy?">
+          <p>
+            <b>{byId.get(askKo.eliminatedId)?.name}</b> caiu para{" "}
+            <b>{byId.get(askKo.byId)?.name}</b> <span className="ctl__gold fig">+{brl(state.bounty)}</span>
+          </p>
+          <p className="ctl__asktitle">Fez rebuy?</p>
+          <div className="ctl__finishbtns">
+            <button className="btn btn--ghost" onClick={() => answerRebuy(false)}>
+              Não, está fora
+            </button>
+            <button className="btn btn--blue" onClick={() => answerRebuy(true)}>
+              Sim, volta ({brl(state.rebuy)})
+            </button>
+          </div>
+          <button className="ctl__link ctl__link--center" onClick={() => undo(askKo.id)}>
+            Desfazer eliminação
+          </button>
+        </div>
+      )}
+
       <ul className="ctl__players">
         {state.players.length === 0 && <li className="ctl__empty">Ninguém ainda. Adicione acima.</li>}
-        {state.players.map((p) => (
-          <li key={p.id} className="ctl__player">
-            <span className="ctl__pname">{p.name}</span>
-            <span className="ctl__rebuys">
-              <button className="chip" onClick={() => setRebuys(p.id, -1)} aria-label="menos rebuy">
-                −
+        {ordered.map((p) => {
+          const out = withBounty && isOut(state, p.id);
+          const kos = huntCount.get(p.id) ?? 0;
+          return (
+            <li key={p.id} className={`ctl__player${out ? " is-out" : ""}`}>
+              <span className="ctl__pinfo">
+                <span className="ctl__pname">{p.name}</span>
+                {withBounty && (kos > 0 || out) && (
+                  <span className="ctl__pmeta fig">
+                    {kos > 0 && (
+                      <span className="ctl__gold">
+                        🎯 {kos} · {brl(kos * state.bounty)}
+                      </span>
+                    )}
+                    {out && <span className="ctl__outtag">fora</span>}
+                  </span>
+                )}
+              </span>
+              <span className="ctl__rebuys">
+                <button className="chip" onClick={() => setRebuys(p.id, -1)} aria-label={`menos rebuy para ${p.name}`}>
+                  −
+                </button>
+                <span className="ctl__rcount fig">{p.rebuys}</span>
+                <button className="chip chip--add" onClick={() => setRebuys(p.id, 1)} aria-label={`mais rebuy para ${p.name}`}>
+                  +
+                </button>
+              </span>
+              {withBounty && (
+                <button
+                  className="chip chip--ko"
+                  onClick={() => setKoFor(p.id)}
+                  disabled={out || possibleHunters(state, p.id).length === 0}
+                  aria-label={`${p.name} caiu`}
+                  title="Caiu"
+                >
+                  💀
+                </button>
+              )}
+              <button
+                className="ctl__rm"
+                onClick={() => update((s) => removePlayer(s, p.id))}
+                aria-label={`remover ${p.name}`}
+              >
+                ✕
               </button>
-              <span className="ctl__rcount fig">{p.rebuys}</span>
-              <button className="chip chip--add" onClick={() => setRebuys(p.id, 1)} aria-label="mais rebuy">
-                +
-              </button>
-            </span>
-            <button className="ctl__rm" onClick={() => remove(p.id)} aria-label="remover">
-              ✕
-            </button>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
+
+      {withBounty && state.knockouts.length > 0 && (
+        <details className="ctl__kolog">
+          <summary>
+            Eliminações da noite <span className="fig">({state.knockouts.length})</span>
+          </summary>
+          <ol>
+            {[...state.knockouts].reverse().map((k) => (
+              <li key={k.id}>
+                <span className="ctl__kotime fig">
+                  {new Date(k.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                </span>
+                <span className="ctl__kotext">
+                  {byId.get(k.eliminatedId)?.name} por {byId.get(k.byId)?.name}
+                  {k.rebuy && <span className="ctl__muted"> · voltou</span>}
+                </span>
+                <button className="ctl__rm" onClick={() => undo(k.id)} aria-label="apagar eliminação">
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
+      {/* Portal: o painel anima com transform, o que prenderia o position:fixed. */}
+      {koPlayer && createPortal(
+        <div className="sheet" role="dialog" aria-modal="true" aria-label={`Quem eliminou ${koPlayer.name}?`}>
+          <button className="sheet__backdrop" aria-label="Cancelar" onClick={() => setKoFor(null)} />
+          <div className="sheet__card">
+            <p className="sheet__eyebrow">💀 {koPlayer.name} caiu</p>
+            <h3 className="sheet__title">Quem eliminou?</h3>
+            <div className="sheet__grid">
+              {possibleHunters(state, koPlayer.id).map((h) => (
+                <button key={h.id} className="btn sheet__pick" onClick={() => eliminate(h.id)}>
+                  {h.name}
+                  {(huntCount.get(h.id) ?? 0) > 0 && (
+                    <span className="sheet__count fig">🎯{huntCount.get(h.id)}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <p className="sheet__hint fig">
+              {timesEliminated(state, koPlayer.id) + 1}ª queda de {koPlayer.name} · +{brl(state.bounty)} para quem eliminou
+            </p>
+            <button className="btn btn--ghost" onClick={() => setKoFor(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>,
+        document.body,
+      )}
     </section>
   );
 }
@@ -619,8 +830,14 @@ function FinishPanel({
   const [err, setErr] = useState("");
   const totals = liveTotals(state);
   const names = state.players.map((p) => p.name);
+  const withBounty = state.bounty > 0;
+  const check = koCheck(state);
+  // Sobrou um só? Ele é o 1º sugerido (dá para trocar).
+  const suggested = lastStanding(state)?.name ?? "";
+  const first = p1 || suggested;
 
   async function finish() {
+    const p1 = first;
     if (!p1) {
       setErr("Escolha ao menos o 1º lugar.");
       return;
@@ -670,11 +887,26 @@ function FinishPanel({
   return (
     <section className="panel panel--finish">
       <h2 className="panel__title">Encerrar & salvar no ranking</h2>
-      <p className="panel__sub">Pote final: {brl(totals.pot)}. Escolha o pódio.</p>
+      {withBounty ? (
+        <p className="panel__sub">
+          Prêmio do pódio <b className="fig ctl__gold">{brl(totals.pot)}</b> · cabeças{" "}
+          <b className="fig ctl__gold">{brl(totals.bountyPool)}</b>. O campeão leva também a própria
+          cabeça.
+        </p>
+      ) : (
+        <p className="panel__sub">Pote final: {brl(totals.pot)}. Escolha o pódio.</p>
+      )}
 
-      <PodiumPick place="1º" names={names} taken={[p2, p3]} player={p1} onPlayer={setP1} prize={z1} onPrize={setZ1} />
-      <PodiumPick place="2º" names={names} taken={[p1, p3]} player={p2} onPlayer={setP2} prize={z2} onPrize={setZ2} />
-      <PodiumPick place="3º" names={names} taken={[p1, p2]} player={p3} onPlayer={setP3} prize={z3} onPrize={setZ3} />
+      <PodiumPick place="1º" names={names} taken={[p2, p3]} player={first} onPlayer={setP1} prize={z1} onPrize={setZ1} />
+      <PodiumPick place="2º" names={names} taken={[first, p3]} player={p2} onPlayer={setP2} prize={z2} onPrize={setZ2} />
+      <PodiumPick place="3º" names={names} taken={[first, p2]} player={p3} onPlayer={setP3} prize={z3} onPrize={setZ3} />
+
+      {withBounty && check.diff !== 0 && (
+        <p className="ctl__notice">
+          Esperado {check.expected} eliminações, registradas {check.registered}. Dá para salvar
+          assim mesmo.
+        </p>
+      )}
 
       {err && (
         <p className="ctl__err" role="alert">
@@ -749,10 +981,11 @@ function PodiumPick({
 function FinishedCard({ tournament, onNew }: { tournament: Tournament; onNew: () => void }) {
   return (
     <section className="panel panel--done">
-      <h2 className="panel__title">Torneio salvo! 🏆</h2>
+      <h2 className="panel__title">{tournament.mainEvent ? "Main Event salvo! 🏆" : "Torneio salvo! 🏆"}</h2>
       <p className="panel__sub">
         Torneio {tournament.id} · {new Date(tournament.date + "T00:00").toLocaleDateString("pt-BR")} ·
         pote {brl(tournament.pot ?? 0)}
+        {tournament.bounty && <> · cabeças {brl(tournament.bounty.total)}</>}
       </p>
       <ul className="ctl__donepod">
         {tournament.podium.map((p) => (

@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "db:setup": "tsx scripts/db-setup.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:mock": "vite --mode mock"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",

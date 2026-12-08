@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { LiveState } from "../data/types";
 import { fetchLive } from "./api";
-import { brl, clockTime, elapsedLabel, formatClock, liveTotals, remainingMs } from "./logic";
+import {
+  brl,
+  clockTime,
+  elapsedLabel,
+  formatClock,
+  hunters,
+  liveTotals,
+  remainingMs,
+} from "./logic";
 import "./TvDisplay.css";
 
 const POLL_MS = 4000;
+/** Quanto tempo a faixa de eliminação nova fica em destaque. */
+const KO_HIGHLIGHT_MS = 8000;
 
 export function TvDisplay() {
   // undefined = carregando; null = sem torneio ativo.
@@ -13,6 +23,8 @@ export function TvDisplay() {
   const [error, setError] = useState(false);
   const prevRemaining = useRef<number | null>(null);
   const [flash, setFlash] = useState(false);
+  const seenKo = useRef<string | null | undefined>(undefined);
+  const [freshKo, setFreshKo] = useState(false);
 
   // Polling do estado.
   useEffect(() => {
@@ -53,6 +65,19 @@ export function TvDisplay() {
     prevRemaining.current = rem;
   }, [rem, state?.timer.running]);
 
+  // Destaque quando chega uma eliminação nova pelo polling (não na 1ª carga).
+  const lastKoId = state?.knockouts.at(-1)?.id ?? null;
+  useEffect(() => {
+    if (state === undefined) return;
+    const first = seenKo.current === undefined;
+    const changed = seenKo.current !== lastKoId;
+    seenKo.current = lastKoId;
+    if (first || !changed || lastKoId == null) return;
+    setFreshKo(true);
+    const id = setTimeout(() => setFreshKo(false), KO_HIGHLIGHT_MS);
+    return () => clearTimeout(id);
+  }, [lastKoId, state]);
+
   if (state === undefined) {
     return <div className="tv tv--msg">Carregando…</div>;
   }
@@ -71,19 +96,29 @@ export function TvDisplay() {
   const running = t.running && rem > 0;
   const pct = t.levelDurationMs > 0 ? Math.max(0, Math.min(100, (rem / t.levelDurationMs) * 100)) : 0;
   const low = running && rem <= 60_000; // último minuto do nível
+  const withBounty = state.bounty > 0;
+  const topHunters = withBounty ? hunters(state).slice(0, 3) : [];
+  const names = new Map(state.players.map((p) => [p.id, p.name]));
+  const lastKo = state.knockouts.at(-1);
 
   return (
-    <div className={`tv${flash ? " tv--flash" : ""}`}>
+    <div className={`tv${flash ? " tv--flash" : ""}${state.mainEvent ? " tv--main" : ""}`}>
       <header className="tv__top">
-        <span className="tv__brand">
-          <span className="tv__suit tv__suit--r">♥</span> POKERZINHO
-        </span>
+        {state.mainEvent ? (
+          <span className="tv__brand tv__brand--main">
+            <span aria-hidden>🏆</span> MAIN EVENT {state.date.slice(0, 4)}
+          </span>
+        ) : (
+          <span className="tv__brand">
+            <span className="tv__suit tv__suit--r">♥</span> POKERZINHO
+          </span>
+        )}
         <span className="tv__live" aria-hidden>
           <b /> AO VIVO
         </span>
       </header>
 
-      <main className="tv__grid">
+      <main className={`tv__grid${withBounty ? " tv__grid--bounty" : ""}`}>
         {/* Relógio + nível — o herói */}
         <section className="tv__clockwrap">
           <div className="tv__level">NÍVEL {t.level}</div>
@@ -113,16 +148,49 @@ export function TvDisplay() {
         </section>
 
         {/* Pote — dinheiro é sempre dourado */}
-        <section className="tv__pot">
-          <div className="tv__potlabel">TOTAL NA MESA</div>
-          <div className="tv__potval fig">{brl(totals.pot)}</div>
+        <section className={`tv__pot${withBounty ? " tv__pot--split" : ""}`}>
+          <div className="tv__potmain">
+            <div className="tv__potlabel">{withBounty ? "PÓDIO" : "TOTAL NA MESA"}</div>
+            <div className="tv__potval fig">{brl(totals.pot)}</div>
+          </div>
+          {withBounty && (
+            <div className="tv__potside">
+              <div className="tv__bountylabel">CABEÇAS</div>
+              <div className="tv__bountyval fig">{brl(totals.bountyPool)}</div>
+              <div className="tv__bountyeach fig">{brl(state.bounty)} cada</div>
+            </div>
+          )}
         </section>
+
+        {withBounty && (
+          <section className="tv__hunters">
+            <div className="tv__hunterslabel">
+              <span className="tv__suit tv__suit--r">♦</span> CAÇADORES
+            </div>
+            {topHunters.length === 0 ? (
+              <p className="tv__huntersempty">Ninguém caiu ainda.</p>
+            ) : (
+              <ol className="tv__hunterlist">
+                {topHunters.map((h, i) => (
+                  <li key={h.id} className="tv__hunter">
+                    <span className="tv__hunterpos fig">{i + 1}</span>
+                    <span className="tv__huntername">{h.name}</span>
+                    <span className="tv__hunterko fig">🎯{h.knockouts}</span>
+                    <span className="tv__hunterwon fig">{brl(h.won)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        )}
 
         {/* Contadores */}
         <section className="tv__stats">
           <div className="tv__stat">
-            <span className="tv__statnum fig">{totals.entries}</span>
-            <span className="tv__statlabel">jogadores</span>
+            <span className="tv__statnum fig">
+              {withBounty ? `${totals.alive}/${totals.entries}` : totals.entries}
+            </span>
+            <span className="tv__statlabel">{withBounty ? "vivos" : "jogadores"}</span>
           </div>
           <div className="tv__stat">
             <span className="tv__statnum fig">{totals.totalRebuys}</span>
@@ -139,8 +207,20 @@ export function TvDisplay() {
         </section>
       </main>
 
+      {withBounty && lastKo && (
+        <div className={`tv__ko${freshKo ? " is-fresh" : ""}`} role="status">
+          <span aria-hidden>💀</span>
+          <span>
+            <b>{names.get(lastKo.eliminatedId)}</b> eliminado por <b>{names.get(lastKo.byId)}</b>
+          </span>
+          <span className="tv__kowon fig">+{brl(state.bounty)}</span>
+          {lastKo.rebuy && <span className="tv__koback">voltou com rebuy</span>}
+        </div>
+      )}
+
       <footer className="tv__foot">
         buy-in {brl(state.buyIn)} · rebuy {brl(state.rebuy)}
+        {withBounty && <> · cabeça {brl(state.bounty)}</>}
         {error && <span className="tv__hint"> · reconectando…</span>}
       </footer>
     </div>
