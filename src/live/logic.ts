@@ -93,3 +93,58 @@ export function newLiveState(buyIn: number, rebuy: number): LiveState {
 export function uid(): string {
   return Math.random().toString(36).slice(2, 9);
 }
+
+/** Chave para comparar nomes: ignora caixa, acentos e espaços extras. */
+export function nameKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+/**
+ * Separa nomes colados (linhas ou vírgulas) em novos e repetidos — repetido é
+ * quem já está na mesa ou aparece duas vezes na mesma colagem.
+ */
+export function splitNewNames(raw: string, existing: string[]): { added: string[]; dupes: string[] } {
+  const seen = new Set(existing.map(nameKey));
+  const added: string[] = [];
+  const dupes: string[] = [];
+  for (const n of raw.split(/[\n,]+/).map((x) => x.trim().replace(/\s+/g, " ")).filter(Boolean)) {
+    const key = nameKey(n);
+    if (seen.has(key)) dupes.push(n);
+    else {
+      seen.add(key);
+      added.push(n);
+    }
+  }
+  return { added, dupes };
+}
+
+/**
+ * Ajusta o fim do nível em `deltaMs`. Com o nível já vencido, "+1 min" conta a
+ * partir de agora (antes somava a um horário no passado e não fazia nada).
+ */
+export function adjustTimer(timer: LiveTimer, deltaMs: number, now = Date.now()): LiveTimer {
+  if (timer.running && timer.levelEndsAt != null) {
+    const levelEndsAt =
+      deltaMs > 0
+        ? Math.max(now, timer.levelEndsAt) + deltaMs
+        : Math.max(now, timer.levelEndsAt + deltaMs);
+    return { ...timer, levelEndsAt };
+  }
+  const base = timer.remainingMs ?? timer.levelDurationMs;
+  return { ...timer, remainingMs: Math.max(0, base + deltaMs) };
+}
+
+/**
+ * Troca a duração do nível. Se o nível está parado e intocado (cheio), o
+ * restante acompanha a nova duração; senão, o restante atual é mantido.
+ */
+export function setLevelDuration(timer: LiveTimer, minutes: number): LiveTimer {
+  const levelDurationMs = minutes * 60_000;
+  const untouched = !timer.running && timer.remainingMs === timer.levelDurationMs;
+  return { ...timer, levelDurationMs, remainingMs: untouched ? levelDurationMs : timer.remainingMs };
+}

@@ -2,14 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LivePlayer, LiveState, PodiumEntry, Tournament } from "../data/types";
 import { clearLive, createTournament, fetchLive, getToken, putLive, setToken } from "./api";
 import { createSaver, type SaveStatus } from "./saver";
+import { parseMoney } from "../lib/format";
 import {
+  adjustTimer,
   brl,
-  DEFAULT_LEVEL_MIN,
   elapsedLabel,
   formatClock,
   liveTotals,
   newLiveState,
   remainingMs,
+  setLevelDuration,
+  splitNewNames,
   uid,
 } from "./logic";
 import "./LiveControl.css";
@@ -228,6 +231,18 @@ function TopBar({
 function SetupForm({ onStart }: { onStart: (buyIn: number, rebuy: number) => void }) {
   const [buyIn, setBuyIn] = useState("30");
   const [rebuy, setRebuy] = useState("20");
+  const [err, setErr] = useState("");
+
+  function start() {
+    const b = parseMoney(buyIn);
+    const r = parseMoney(rebuy);
+    if (b == null || r == null) {
+      setErr(`Valor inválido em ${b == null ? "buy-in" : "rebuy"}. Use só números, ex.: 100 ou 62,50.`);
+      return;
+    }
+    onStart(b, r);
+  }
+
   return (
     <section className="panel">
       <h2 className="panel__title">Iniciar torneio</h2>
@@ -237,25 +252,35 @@ function SetupForm({ onStart }: { onStart: (buyIn: number, rebuy: number) => voi
           Buy-in (R$)
           <input
             className="fig"
-            inputMode="numeric"
+            inputMode="decimal"
             value={buyIn}
-            onChange={(e) => setBuyIn(e.target.value)}
+            aria-invalid={parseMoney(buyIn) == null}
+            onChange={(e) => {
+              setBuyIn(e.target.value);
+              setErr("");
+            }}
           />
         </label>
         <label className="field">
           Rebuy (R$)
           <input
             className="fig"
-            inputMode="numeric"
+            inputMode="decimal"
             value={rebuy}
-            onChange={(e) => setRebuy(e.target.value)}
+            aria-invalid={parseMoney(rebuy) == null}
+            onChange={(e) => {
+              setRebuy(e.target.value);
+              setErr("");
+            }}
           />
         </label>
       </div>
-      <button
-        className="btn btn--go"
-        onClick={() => onStart(Number(buyIn) || 0, Number(rebuy) || 0)}
-      >
+      {err && (
+        <p className="ctl__err" role="alert">
+          {err}
+        </p>
+      )}
+      <button className="btn btn--go" onClick={start}>
         Começar ▶
       </button>
     </section>
@@ -275,6 +300,8 @@ function TimerPanel({
   const t = state.timer;
   const rem = remainingMs(t, now);
   const running = t.running && rem > 0;
+  // Nível vencido com o relógio ligado: a ação natural é subir o blind.
+  const expired = t.running && rem === 0;
   const pct = t.levelDurationMs > 0 ? Math.max(0, Math.min(100, (rem / t.levelDurationMs) * 100)) : 0;
   const low = running && rem <= 60_000;
 
@@ -298,12 +325,7 @@ function TimerPanel({
   }
 
   function adjust(deltaMs: number) {
-    setTimer((tm) => {
-      if (tm.running && tm.levelEndsAt != null) {
-        return { ...tm, levelEndsAt: Math.max(Date.now(), tm.levelEndsAt + deltaMs) };
-      }
-      return { ...tm, remainingMs: Math.max(0, (tm.remainingMs ?? tm.levelDurationMs) + deltaMs) };
-    });
+    setTimer((tm) => adjustTimer(tm, deltaMs));
   }
 
   function resetLevel() {
@@ -344,54 +366,42 @@ function TimerPanel({
         <button className="btn" onClick={() => adjust(-60_000)}>
           −1 min
         </button>
-        <button className={`btn ${running ? "btn--pause" : "btn--go"}`} onClick={toggle}>
-          {running ? "Pausar ⏸" : "Iniciar ▶"}
-        </button>
+        {expired ? (
+          <button className="btn btn--blue is-due" onClick={nextLevel}>
+            Próximo nível ⏭
+          </button>
+        ) : (
+          <button className={`btn ${running ? "btn--pause" : "btn--go"}`} onClick={toggle}>
+            {running ? "Pausar ⏸" : "Iniciar ▶"}
+          </button>
+        )}
         <button className="btn" onClick={() => adjust(60_000)}>
           +1 min
         </button>
       </div>
 
       <div className="ctl__blindsedit">
-        <label className="field field--sm">
-          SB
-          <input
-            className="fig"
-            inputMode="numeric"
-            value={t.smallBlind}
-            onChange={(e) => setTimer((tm) => ({ ...tm, smallBlind: Number(e.target.value) || 0 }))}
-          />
-        </label>
-        <label className="field field--sm">
-          BB
-          <input
-            className="fig"
-            inputMode="numeric"
-            value={t.bigBlind}
-            onChange={(e) => setTimer((tm) => ({ ...tm, bigBlind: Number(e.target.value) || 0 }))}
-          />
-        </label>
-        <label className="field field--sm">
-          Ante
-          <input
-            className="fig"
-            inputMode="numeric"
-            value={t.ante}
-            onChange={(e) => setTimer((tm) => ({ ...tm, ante: Number(e.target.value) || 0 }))}
-          />
-        </label>
-        <label className="field field--sm">
-          Min/nível
-          <input
-            className="fig"
-            inputMode="numeric"
-            value={Math.round(t.levelDurationMs / 60_000)}
-            onChange={(e) => {
-              const mins = Number(e.target.value) || DEFAULT_LEVEL_MIN;
-              setTimer((tm) => ({ ...tm, levelDurationMs: mins * 60_000 }));
-            }}
-          />
-        </label>
+        <NumField
+          label="SB"
+          value={t.smallBlind}
+          onCommit={(n) => setTimer((tm) => ({ ...tm, smallBlind: n }))}
+        />
+        <NumField
+          label="BB"
+          value={t.bigBlind}
+          onCommit={(n) => setTimer((tm) => ({ ...tm, bigBlind: n }))}
+        />
+        <NumField
+          label="Ante"
+          value={t.ante}
+          onCommit={(n) => setTimer((tm) => ({ ...tm, ante: n }))}
+        />
+        <NumField
+          label="Min/nível"
+          value={Math.round(t.levelDurationMs / 60_000)}
+          min={1}
+          onCommit={(n) => setTimer((tm) => setLevelDuration(tm, n))}
+        />
       </div>
 
       <div className="ctl__timerbtns">
@@ -406,6 +416,55 @@ function TimerPanel({
   );
 }
 
+/**
+ * Campo numérico que deixa apagar e digitar à vontade: o texto fica local
+ * enquanto edita e só grava ao sair do campo (ou Enter). Valor inválido volta
+ * ao anterior em vez de virar 0.
+ */
+function NumField({
+  label,
+  value,
+  onCommit,
+  min = 0,
+}: {
+  label: string;
+  value: number;
+  onCommit: (n: number) => void;
+  min?: number;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const parsed = draft == null ? value : parseMoney(draft);
+  const invalid = parsed == null || parsed < min;
+
+  function commit() {
+    if (draft == null) return;
+    if (!invalid && parsed !== value) onCommit(parsed);
+    setDraft(null);
+  }
+
+  return (
+    <label className="field field--sm">
+      {label}
+      <input
+        className="fig"
+        inputMode="decimal"
+        value={draft ?? String(value)}
+        aria-invalid={invalid}
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            setDraft(null);
+            e.currentTarget.blur();
+          }
+        }}
+      />
+    </label>
+  );
+}
+
 // ── Jogadores + rebuys ───────────────────────────────────────────────────────
 function PlayersPanel({
   state,
@@ -415,19 +474,22 @@ function PlayersPanel({
   update: (fn: (s: LiveState) => LiveState) => void;
 }) {
   const [name, setName] = useState("");
+  const [notice, setNotice] = useState("");
   const totals = liveTotals(state);
 
   function addPlayers(raw: string) {
-    // aceita colar vários nomes (linhas ou vírgulas)
-    const names = raw
-      .split(/[\n,]+/)
-      .map((n) => n.trim())
-      .filter(Boolean);
-    if (names.length === 0) return;
-    update((s) => ({
-      ...s,
-      players: [...s.players, ...names.map((n): LivePlayer => ({ id: uid(), name: n, rebuys: 0 }))],
-    }));
+    // aceita colar vários nomes (linhas ou vírgulas); ignora quem já está na mesa
+    const { added, dupes } = splitNewNames(
+      raw,
+      state.players.map((p) => p.name),
+    );
+    setNotice(dupes.length > 0 ? `Já está na lista: ${dupes.join(", ")}` : "");
+    if (added.length > 0) {
+      update((s) => ({
+        ...s,
+        players: [...s.players, ...added.map((n): LivePlayer => ({ id: uid(), name: n, rebuys: 0 }))],
+      }));
+    }
     setName("");
   }
 
@@ -456,7 +518,10 @@ function PlayersPanel({
           className="ctl__addinput"
           placeholder="Nome (ou cole vários)"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            setNotice("");
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") addPlayers(name);
           }}
@@ -465,6 +530,12 @@ function PlayersPanel({
           + Add
         </button>
       </div>
+
+      {notice && (
+        <p className="ctl__notice" role="status">
+          {notice}
+        </p>
+      )}
 
       <div className="ctl__totals">
         <span>
@@ -553,20 +624,33 @@ function FinishPanel({
       setErr("Escolha ao menos o 1º lugar.");
       return;
     }
+    const picks: [1 | 2 | 3, string, string][] = [
+      [1, p1, z1],
+      [2, p2, z2],
+      [3, p3, z3],
+    ];
+    const gone = picks.find(([, player]) => player && !names.includes(player));
+    if (gone) {
+      setErr(`${gone[1]} não está mais na lista de jogadores. Escolha de novo o ${gone[0]}º lugar.`);
+      return;
+    }
+    const badPrize = picks.find(([, player, raw]) => player && raw.trim() !== "" && parseMoney(raw) == null);
+    if (badPrize) {
+      setErr(`Prêmio do ${badPrize[0]}º inválido. Use só números, ex.: 350 ou 350,50.`);
+      return;
+    }
+
     setBusy(true);
     setErr("");
 
     const podium: PodiumEntry[] = [];
-    const add = (place: 1 | 2 | 3, player: string, prizeRaw: string) => {
-      if (!player) return;
-      const prize = prizeRaw.trim() === "" ? null : Number(prizeRaw) || 0;
+    for (const [place, player, raw] of picks) {
+      if (!player) continue;
+      const prize = raw.trim() === "" ? null : parseMoney(raw);
       podium.push(
         prize == null ? { place, player, prize: null, prizeNote: "sem prêmio em R$" } : { place, player, prize },
       );
-    };
-    add(1, p1, z1);
-    add(2, p2, z2);
-    add(3, p3, z3);
+    }
 
     const rebuyEntries = state.players
       .filter((p) => p.rebuys > 0)
@@ -608,9 +692,9 @@ function FinishPanel({
       <h2 className="panel__title">Encerrar & salvar no ranking</h2>
       <p className="panel__sub">Pote final: {brl(totals.pot)}. Escolha o pódio.</p>
 
-      <PodiumPick place="1º" names={names} player={p1} onPlayer={setP1} prize={z1} onPrize={setZ1} />
-      <PodiumPick place="2º" names={names} player={p2} onPlayer={setP2} prize={z2} onPrize={setZ2} />
-      <PodiumPick place="3º" names={names} player={p3} onPlayer={setP3} prize={z3} onPrize={setZ3} />
+      <PodiumPick place="1º" names={names} taken={[p2, p3]} player={p1} onPlayer={setP1} prize={z1} onPrize={setZ1} />
+      <PodiumPick place="2º" names={names} taken={[p1, p3]} player={p2} onPlayer={setP2} prize={z2} onPrize={setZ2} />
+      <PodiumPick place="3º" names={names} taken={[p1, p2]} player={p3} onPlayer={setP3} prize={z3} onPrize={setZ3} />
 
       {err && (
         <p className="ctl__err" role="alert">
@@ -643,6 +727,7 @@ function FinishPanel({
 function PodiumPick({
   place,
   names,
+  taken,
   player,
   onPlayer,
   prize,
@@ -650,6 +735,8 @@ function PodiumPick({
 }: {
   place: string;
   names: string[];
+  /** Jogadores já escolhidos nas outras colocações (ficam desabilitados aqui). */
+  taken: string[];
   player: string;
   onPlayer: (v: string) => void;
   prize: string;
@@ -661,14 +748,16 @@ function PodiumPick({
       <select className="ctl__select" value={player} onChange={(e) => onPlayer(e.target.value)}>
         <option value="">—</option>
         {names.map((n, i) => (
-          <option key={`${n}-${i}`} value={n}>
+          <option key={`${n}-${i}`} value={n} disabled={taken.includes(n)}>
             {n}
+            {taken.includes(n) ? " · já no pódio" : ""}
           </option>
         ))}
       </select>
       <input
         className="ctl__prize fig"
-        inputMode="numeric"
+        inputMode="decimal"
+        aria-invalid={prize.trim() !== "" && parseMoney(prize) == null}
         placeholder="R$ prêmio"
         value={prize}
         onChange={(e) => onPrize(e.target.value)}

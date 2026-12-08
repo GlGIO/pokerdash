@@ -241,6 +241,10 @@ select:focus {
   border-color: var(--gold);
   outline: none;
 }
+input[aria-invalid="true"] {
+  border-color: var(--red);
+  color: var(--red);
+}
 input.fig {
   font-size: 19px;
 }
@@ -343,6 +347,15 @@ input.fig {
   gap: 4px;
 }
 
+/* Nível vencido: o botão principal pulsa até alguém subir o blind. */
+.btn.is-due {
+  animation: due 1s ease-in-out infinite;
+}
+@keyframes due {
+  0%, 100% { box-shadow: 4px 4px 0 var(--shadow); }
+  50% { box-shadow: 4px 4px 0 var(--shadow), 0 0 0 5px rgba(34, 167, 255, 0.35); }
+}
+
 /* ── Jogadores + rebuys ──────────────────────────────────────────────────── */
 .ctl__pot {
   font-family: var(--pixel);
@@ -355,6 +368,11 @@ input.fig {
 }
 .ctl__addinput {
   flex: 1;
+}
+.ctl__notice {
+  margin-top: -6px;
+  font-size: 13px;
+  color: var(--orange);
 }
 .ctl__totals {
   display: flex;
@@ -531,7 +549,8 @@ input.fig {
   .panel { animation: none; }
   .ctl__save--retrying,
   .ctl__save--unauthorized,
-  .btn--danger.is-armed { animation: none; }
+  .btn--danger.is-armed,
+  .btn.is-due { animation: none; }
   .ctl__progressfill { transition: none; }
 }
 
