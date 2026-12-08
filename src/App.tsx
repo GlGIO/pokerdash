@@ -8,12 +8,16 @@ import {
   computeRecords,
   seasonsOf,
   bySeason,
+  seasonRace,
+  trophies,
 } from "./lib/stats";
+import { todayLocal } from "./live/logic";
 import { Masthead } from "./components/Masthead";
 import { Controls } from "./components/Controls";
 import { ChampionFeature } from "./components/ChampionFeature";
 import { Leaderboard } from "./components/Leaderboard";
 import { Ledger } from "./components/Ledger";
+import { TrophyRoom } from "./components/TrophyRoom";
 
 export default function App() {
   // Torneios agora moram no Neon; buscamos pela API na montagem.
@@ -44,6 +48,15 @@ export default function App() {
   const ranking = useMemo(() => computeRanking(filtered), [filtered]);
   const totals = useMemo(() => computeTotals(filtered), [filtered]);
   const records = useMemo(() => computeRecords(filtered, ranking), [filtered, ranking]);
+  const shelves = useMemo(() => trophies(all, todayLocal()), [all]);
+  const race = useMemo(() => seasonRace(ranking), [ranking]);
+
+  // Card de destaque: o ano filtrado; em "Todas", o troféu fechado mais recente.
+  const featured =
+    season === "all"
+      ? (shelves.find((y) => y.status === "closed" && y.season) ?? null)
+      : (shelves.find((y) => y.year === season) ?? null);
+  const featuredYear = featured?.year ?? season;
 
   function toggleSeason(s: string) {
     setSeasonChoice(s); // escolha manual manda
@@ -80,8 +93,14 @@ export default function App() {
           onClearPlayer={() => setPlayer(null)}
         />
 
-        <ChampionFeature champion={null} records={records} />
+        <ChampionFeature
+          season={featuredYear}
+          trophy={featured}
+          race={season === "all" ? null : race}
+          records={records}
+        />
         <Leaderboard ranking={ranking} selected={player} onSelect={togglePlayer} />
+        <TrophyRoom years={shelves} />
         <Ledger tournaments={filtered} selectedPlayer={player} />
 
         <footer className="colofon-foot">

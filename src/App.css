@@ -432,7 +432,7 @@
 }
 .lb__row {
   display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) minmax(170px, 300px);
+  grid-template-columns: 46px minmax(0, 1fr) 64px minmax(150px, 280px);
   align-items: center;
   gap: 14px;
   padding: 11px 12px;
@@ -568,6 +568,10 @@
   justify-content: center;
 }
 .bar__fill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   width: 100%;
   max-width: 30px;
   min-height: 4px;
@@ -765,7 +769,8 @@
 }
 .entry__cols {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* pódio + cabeças + rebuys cabem lado a lado quando há espaço */
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: clamp(18px, 4vw, 40px);
 }
 .entry__chips {
@@ -983,8 +988,9 @@
     grid-template-columns: repeat(2, 1fr);
   }
   .lb__row {
-    grid-template-columns: 34px minmax(0, 1fr) minmax(120px, 40%);
-    gap: 10px;
+    grid-template-columns: 24px minmax(0, 1fr) 38px 86px;
+    gap: 8px;
+    padding: 10px 8px;
   }
   .ledger__caption,
   .entry__row {
@@ -1008,4 +1014,259 @@
   color: var(--cream-soft);
   text-align: center;
   padding: 22vh 0;
+}
+
+/* ═══ Temporada, troféus e bounty ═══════════════════════════════════════════ */
+
+/* Pontos: número é personagem — azul, papel de "chips" no baralho. */
+.lb__pts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.lb__pts b {
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--blue);
+}
+.lb__pts span {
+  font-family: var(--pixel);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cream-faint);
+}
+.lb__row--champ .lb__pts b {
+  color: var(--gold);
+}
+
+/* Card da temporada */
+.champ__pts {
+  font-size: 20px;
+  color: #06263c;
+  background: var(--blue);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 3px 10px;
+  box-shadow: 2px 2px 0 var(--shadow);
+}
+.champ__name--shared {
+  font-size: clamp(28px, 4.6vw, 42px);
+}
+.champ__trophy {
+  margin: 10px 0 6px;
+}
+.champ--crowned {
+  border-color: var(--gold-deep);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(255, 201, 60, 0.32), transparent 60%),
+    var(--card);
+}
+
+/* Troféu pixel */
+.trophy {
+  flex: none;
+  filter: drop-shadow(2px 2px 0 var(--line)) drop-shadow(3px 3px 0 var(--shadow));
+}
+.trophy--empty {
+  color: var(--cream);
+  filter: none;
+}
+
+/* Sala de troféus: prateleiras de madeira-feltro, placas como cartas. */
+.shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 0 0 16px;
+  border-bottom: 6px solid var(--line);
+  box-shadow: 0 6px 0 var(--shadow);
+  animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.shelf__year {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--cream);
+  -webkit-text-stroke: 2px var(--line);
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0 var(--felt-shadow);
+}
+.shelf--open .shelf__year {
+  color: var(--cream-soft);
+}
+.shelf__plaques {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.plaque {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--card);
+  color: var(--ink);
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--shadow);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.plaque:not(.plaque--empty):hover {
+  transform: translateY(-3px) rotate(-0.8deg);
+  box-shadow: 7px 8px 0 var(--shadow);
+}
+.plaque--main:not(.plaque--empty) {
+  background:
+    radial-gradient(120% 110% at 0% 0%, rgba(255, 201, 60, 0.45), transparent 60%),
+    var(--card);
+  border-color: var(--gold-deep);
+}
+.plaque__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.plaque__title {
+  font-family: var(--pixel);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--red-deep);
+}
+.plaque--main .plaque__title {
+  color: #8a5a00; /* dourado escuro: legível sobre o creme */
+}
+.plaque__name {
+  font-family: var(--pixel);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.plaque__line {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.plaque__badge {
+  position: absolute;
+  top: -11px;
+  right: 12px;
+  font-family: var(--pixel);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #2a0b08;
+  background: var(--red);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 9px;
+  transform: rotate(3deg);
+}
+/* Ainda em disputa: silhueta tracejada sobre o feltro. */
+.plaque--empty {
+  background: transparent;
+  color: var(--cream-faint);
+  border-style: dashed;
+  border-color: var(--line-soft);
+  box-shadow: none;
+}
+.plaque--empty .plaque__title {
+  color: var(--cream-soft);
+}
+.plaque__open {
+  font-family: var(--pixel);
+  font-size: 20px;
+  color: var(--cream-soft);
+}
+.plaque--empty .plaque__line {
+  color: var(--cream-faint);
+}
+
+/* Livro-razão: Main Event e cabeças */
+.entry--main {
+  background: linear-gradient(90deg, rgba(255, 201, 60, 0.12), transparent 70%);
+}
+.entry--main .entry__num {
+  color: var(--gold);
+}
+.entry__badge {
+  display: inline-block;
+  margin-right: 8px;
+  font-family: var(--pixel);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #4a3200;
+  background: var(--gold);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  vertical-align: 2px;
+}
+.entry__bounty {
+  display: block;
+  margin-top: 2px;
+  color: var(--red);
+  font-size: 0.78em;
+}
+.tag--bounty b {
+  color: var(--red);
+}
+.heads__ko {
+  color: var(--cream-soft);
+  margin-right: 10px;
+  white-space: nowrap;
+}
+.heads__note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--cream-faint);
+}
+.entry__heads + .entry__rebuys {
+  margin-top: 0;
+}
+
+/* Gráfico: parte das cabeças empilhada no topo da barra */
+.bar__heads {
+  display: block;
+  width: 100%;
+  background: var(--red);
+  border-bottom: 2px solid var(--line);
+}
+.chart__swatch--heads {
+  background: var(--red);
+}
+
+@media (max-width: 560px) {
+  .shelf {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .shelf__year {
+    font-size: 30px;
+  }
+  .lb__pts b {
+    font-size: 20px;
+  }
+  .lb__value {
+    font-size: 13px;
+  }
+  .lb__name {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf { animation: none; }
 }

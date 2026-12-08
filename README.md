@@ -26,11 +26,21 @@ npm run dev            # http://localhost:5173
 ```
 
 O `npm run dev` também serve a API (`/api/*`) via um middleware do Vite, igual à
-Vercel — não precisa de `vercel dev`.
+Vercel — não precisa de `vercel dev`. **Atenção:** ele usa o `DATABASE_URL` do
+`.env`, ou seja, grava no banco de verdade.
+
+Para ensaiar o `/live` e a `/tv` sem tocar no banco, use o modo mock:
+
+```bash
+npm run dev:mock   # dados em memória (semeados com tournaments.ts), sem PIN
+```
+
+Tudo some quando o servidor reinicia.
 
 Outros comandos:
 
 ```bash
+npm test         # testes (Vitest) das regras: pontos, bounty, troféus, fila de gravação
 npm run build    # gera o site em dist/ (roda o type-check antes)
 npm run preview  # serve o build de produção localmente
 ```

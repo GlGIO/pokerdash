@@ -297,7 +297,7 @@ function SetupForm({
         <h2 className="panel__title">{mainEvent ? "Iniciar Main Event" : "Iniciar torneio"}</h2>
         {!mainEvent && (
           <button className="ctl__link" onClick={applyPreset}>
-            usar valores do Main Event
+            preset Main Event
           </button>
         )}
       </div>

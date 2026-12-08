@@ -74,3 +74,12 @@ export function parseMoney(raw: string): number | null {
   const n = Number(normalized);
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
+
+/** "3 títulos, 2 vices, 1 terceiro" — só o que existe. */
+export function campaign(first: number, second: number, third: number): string {
+  const parts: string[] = [];
+  if (first) parts.push(`${first} ${first === 1 ? "título" : "títulos"}`);
+  if (second) parts.push(`${second} ${second === 1 ? "vice" : "vices"}`);
+  if (third) parts.push(`${third} ${third === 1 ? "terceiro" : "terceiros"}`);
+  return parts.join(", ");
+}

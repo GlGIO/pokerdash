@@ -1,36 +1,87 @@
-import type { RecordItem } from "../lib/stats";
+import type { RecordItem, SeasonRace, YearTrophies } from "../lib/stats";
+import { campaign, moneyShort } from "../lib/format";
+import { Trophy } from "./Trophy";
 
-// Provisório até a fase 5 (card da temporada).
-type Champion = { player: string; prize: number | null; tournamentId: number; date: string; note?: string };
-import { money, formatDate } from "../lib/format";
+const joinNames = (names: string[]) =>
+  names.length <= 1 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
+
+/**
+ * Card de destaque da temporada:
+ * - temporada aberta → corrida (líder, pontos, vantagem);
+ * - temporada fechada → campeão do ano com troféu (co-campeões, se empate).
+ */
+function SeasonCard({ year, trophy, race }: { year: string; trophy: YearTrophies | null; race: SeasonRace | null }) {
+  const champ = trophy?.status === "closed" ? trophy.season : null;
+
+  if (champ) {
+    const shared = champ.players.length > 1;
+    return (
+      <figure className="champ champ--crowned">
+        <figcaption className="champ__label">
+          {shared ? `Co-campeões de ${year}` : `Campeão de ${year}`}
+        </figcaption>
+        <div className="champ__trophy">
+          <Trophy size={56} />
+        </div>
+        <p className={`champ__name${shared ? " champ__name--shared" : ""}`}>{joinNames(champ.players)}</p>
+        <p className="champ__line">
+          <span className="champ__pts fig">{champ.points} pts</span>
+          <span className="champ__ctx">{campaign(champ.first, champ.second, champ.third)}</span>
+        </p>
+        {shared && (
+          <p className="champ__note">
+            Empate em pontos e em prêmio — o troféu de {year} é dividido.
+          </p>
+        )}
+      </figure>
+    );
+  }
+
+  if (!race) return null;
+  const tied = race.leaders.length > 1;
+  const lead = race.leaders[0];
+  return (
+    <figure className="champ">
+      <figcaption className="champ__label">Corrida {year}</figcaption>
+      <div className="champ__crown" aria-hidden>
+        ♠
+      </div>
+      <p className={`champ__name${tied ? " champ__name--shared" : ""}`}>
+        {joinNames(race.leaders.map((l) => l.player))}
+      </p>
+      <p className="champ__line">
+        <span className="champ__pts fig">{lead.points} pts</span>
+        <span className="champ__ctx">
+          {tied
+            ? "empatados na liderança"
+            : race.chaser
+              ? `${race.gap} à frente de ${race.chaser.player}`
+              : "sozinho na frente"}
+        </span>
+      </p>
+      <p className="champ__note">
+        5 pts por título, 3 por vice, 1 por 3º. Empate: prêmio total
+        {lead.totalWon > 0 ? ` (${tied ? "" : `${lead.player}: `}${moneyShort(lead.totalWon)})` : ""}.
+      </p>
+    </figure>
+  );
+}
 
 export function ChampionFeature({
-  champion,
+  season,
+  trophy,
+  race,
   records,
 }: {
-  champion: Champion | null;
+  /** Ano mostrado no card (o filtro, ou o ano do último troféu em "Todas"). */
+  season: string;
+  trophy: YearTrophies | null;
+  race: SeasonRace | null;
   records: RecordItem[];
 }) {
   return (
     <section className="feature" aria-label="Destaques">
-      {champion && (
-        <figure className="champ">
-          <figcaption className="champ__label">Campeão em exercício</figcaption>
-          <div className="champ__crown" aria-hidden>
-            ♠
-          </div>
-          <p className="champ__name">{champion.player}</p>
-          <p className="champ__line">
-            {champion.prize != null && (
-              <span className="fig champ__prize">{money(champion.prize)}</span>
-            )}
-            <span className="champ__ctx fig">
-              Torneio {champion.tournamentId} · {formatDate(champion.date)}
-            </span>
-          </p>
-          {champion.note && <p className="champ__note">{champion.note}</p>}
-        </figure>
-      )}
+      <SeasonCard year={season} trophy={trophy} race={race} />
 
       <div className="records">
         <h2 className="records__title">Recordes do almanaque</h2>

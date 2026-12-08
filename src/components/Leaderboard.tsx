@@ -1,6 +1,12 @@
 import type { PlayerRank } from "../lib/stats";
 import { money } from "../lib/format";
 
+/** Divisão do prêmio total para o tooltip. */
+function earnTitle(r: PlayerRank): string {
+  if (r.bountyWon === 0) return `${money(r.podiumWon)} em pódios`;
+  return `${money(r.podiumWon)} em pódios + ${money(r.bountyWon)} em cabeças (${r.knockouts} eliminações)`;
+}
+
 function Pips({ first, second, third }: { first: number; second: number; third: number }) {
   const pips: string[] = [
     ...Array(first).fill("first"),
@@ -34,8 +40,8 @@ export function Leaderboard({
         <div>
           <h2 className="section__title">Classificação geral</h2>
           <p className="section__note">
-            Ordenada por títulos, depois vices, depois terceiros. Toque num nome para
-            ver só os torneios da pessoa.
+            Pontos: 5 por título, 3 por vice, 1 por 3º. Empate se decide no prêmio total
+            (pódio + cabeças). Toque num nome para ver só os torneios da pessoa.
           </p>
         </div>
       </div>
@@ -68,11 +74,19 @@ export function Leaderboard({
                 <span className="lb__name">{r.player}</span>
                 <span className="lb__meta">
                   <Pips first={r.first} second={r.second} third={r.third} />
-                  <span className="lb__podiums fig">{r.podiums} pódios</span>
+                  <span className="lb__podiums fig">
+                    {r.podiums} {r.podiums === 1 ? "pódio" : "pódios"}
+                    {r.knockouts > 0 && <> · 🎯{r.knockouts}</>}
+                  </span>
                 </span>
               </button>
 
-              <span className="lb__earn">
+              <span className="lb__pts">
+                <b className="fig">{r.points}</b>
+                <span>pts</span>
+              </span>
+
+              <span className="lb__earn" title={earnTitle(r)}>
                 <span className="lb__bar" style={{ width: `${pct}%` }} aria-hidden />
                 <span className="lb__value fig">
                   {r.totalWon > 0

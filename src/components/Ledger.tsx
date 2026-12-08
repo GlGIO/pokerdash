@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Tournament } from "../data/types";
 import { money, formatDate, formatCount } from "../lib/format";
+import { bountyEarnings } from "../lib/stats";
 import { PotChart } from "./PotChart";
 
 const ord: Record<number, string> = { 1: "1º", 2: "2º", 3: "3º" };
@@ -8,10 +9,13 @@ const ord: Record<number, string> = { 1: "1º", 2: "2º", 3: "3º" };
 function LedgerRow({ t, highlight }: { t: Tournament; highlight?: string | null }) {
   const [open, setOpen] = useState(false);
   const winner = t.podium.find((p) => p.place === 1);
-  const canOpen = t.podium.length > 0 || Boolean(t.note) || Boolean(t.rebuys);
+  const canOpen = t.podium.length > 0 || Boolean(t.note) || Boolean(t.rebuys) || Boolean(t.bounty);
+  const heads = t.bounty
+    ? [...bountyEarnings(t)].sort((a, b) => b[1].knockouts - a[1].knockouts || b[1].won - a[1].won)
+    : [];
 
   return (
-    <div className={`entry ${open ? "entry--open" : ""}`}>
+    <div className={`entry ${open ? "entry--open" : ""}${t.mainEvent ? " entry--main" : ""}`}>
       <button
         className="entry__row"
         onClick={() => canOpen && setOpen((v) => !v)}
@@ -25,12 +29,14 @@ function LedgerRow({ t, highlight }: { t: Tournament; highlight?: string | null 
             <>
               {t.potEstimated && <span className="entry__approx">≈ </span>}
               {money(t.pot)}
+              {t.bounty && <span className="entry__bounty">+ {money(t.bounty.total)} cabeças</span>}
             </>
           ) : (
             <span className="entry__nd">—</span>
           )}
         </span>
         <span className="entry__winner">
+          {t.mainEvent && <span className="entry__badge">🏆 Main Event</span>}
           {winner ? (
             winner.player
           ) : (
@@ -50,6 +56,11 @@ function LedgerRow({ t, highlight }: { t: Tournament; highlight?: string | null 
                 <span className="tag">buy-in <b className="fig">{money(t.buyIn)}</b></span>
                 {t.rebuy != null && (
                   <span className="tag">rebuy <b className="fig">{money(t.rebuy)}</b></span>
+                )}
+                {t.bounty && (
+                  <span className="tag tag--bounty">
+                    cabeça <b className="fig">{money(t.bounty.value)}</b>
+                  </span>
                 )}
               </div>
               {t.podium.length > 0 ? (
@@ -78,6 +89,31 @@ function LedgerRow({ t, highlight }: { t: Tournament; highlight?: string | null 
               )}
               {t.note && <p className="entry__text">{t.note}</p>}
             </div>
+
+            {t.bounty && heads.length > 0 && (
+              <div className="entry__rebuys entry__heads">
+                <div className="rebuy__head">
+                  <span>Cabeças</span>
+                  <span className="fig">
+                    pote {money(t.pot ?? 0)} + cabeças {money(t.bounty.total)}
+                  </span>
+                </div>
+                <ul className="rebuy__list">
+                  {heads.map(([player, h]) => (
+                    <li key={player}>
+                      <span className="rebuy__player">
+                        {player}
+                        {winner?.player === player && <span className="heads__own"> 🏆</span>}
+                      </span>
+                      <span className="rebuy__dots" aria-hidden />
+                      <span className="heads__ko fig">🎯{h.knockouts}</span>
+                      <span className="rebuy__count fig">{money(h.won)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="heads__note">🏆 o campeão leva também a própria cabeça.</p>
+              </div>
+            )}
 
             {t.rebuys && (
               <div className="entry__rebuys">
@@ -129,7 +165,7 @@ export function Ledger({
   return (
     <section className="section" id="torneios">
       <div className="section__head">
-        <span className="section__num">II</span>
+        <span className="section__num">III</span>
         <div>
           <h2 className="section__title">Torneio a torneio</h2>
           <p className="section__note">{note}</p>
