@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { LivePlayer, LiveState, PodiumEntry, Tournament } from "../data/types";
 import { clearLive, createTournament, fetchLive, getToken, putLive, setToken } from "./api";
+import { createSaver, type SaveStatus } from "./saver";
 import {
   brl,
   DEFAULT_LEVEL_MIN,
@@ -13,25 +14,32 @@ import {
 } from "./logic";
 import "./LiveControl.css";
 
-type SaveStatus = "idle" | "saving" | "error";
-
 export function LiveControl() {
   const [state, setState] = useState<LiveState | null | undefined>(undefined);
+  const [loadError, setLoadError] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [save, setSave] = useState<SaveStatus>("idle");
+  const [saver] = useState(() => createSaver(putLive, setSave));
   const [pin, setPin] = useState(() => getToken());
   const [finished, setFinished] = useState<Tournament | null>(null);
   const latest = useRef<LiveState | null>(null);
 
   // Carrega o estado atual (retoma um torneio em andamento, se houver).
-  useEffect(() => {
+  // Falha de rede NÃO pode cair no "Iniciar torneio": começar um novo ali
+  // sobrescreveria o jogo que está rolando no servidor.
+  const load = useCallback(() => {
     fetchLive()
       .then((s) => {
-        setState(s);
         latest.current = s;
+        setState(s);
+        setLoadError(false);
       })
-      .catch(() => setState(null));
+      .catch(() => setLoadError(true));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   // Tick local de 1s para o relógio.
   useEffect(() => {
@@ -39,15 +47,23 @@ export function LiveControl() {
     return () => clearInterval(id);
   }, []);
 
-  // Grava o estado inteiro (last-write-wins; só um controle por vez).
-  const commit = useCallback((next: LiveState) => {
-    latest.current = next;
-    setState(next);
-    setSave("saving");
-    putLive(next)
-      .then(() => setSave("idle"))
-      .catch(() => setSave("error"));
-  }, []);
+  // Avisa antes de fechar a aba com alteração ainda não gravada.
+  useEffect(() => {
+    if (save === "idle") return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [save]);
+
+  // Grava o estado inteiro pela fila (um PUT por vez, sempre o mais recente).
+  const commit = useCallback(
+    (next: LiveState) => {
+      latest.current = next;
+      setState(next);
+      saver.save(next);
+    },
+    [saver],
+  );
 
   // Muta o estado atual com segurança.
   const update = useCallback(
@@ -62,6 +78,53 @@ export function LiveControl() {
   function savePin(value: string) {
     setPin(value);
     setToken(value);
+    saver.retryNow();
+  }
+
+  // Encerrar e descartar param a fila antes de apagar o estado no servidor —
+  // senão um PUT atrasado recriaria o torneio depois do DELETE. Se der erro,
+  // a fila volta a rodar com o estado atual e nada se perde.
+  async function finishLive(draft: Omit<Tournament, "id">) {
+    await saver.stop();
+    try {
+      const created = await createTournament(draft); // repetível (liveKey)
+      await clearLive();
+      latest.current = null;
+      setState(null);
+      setFinished(created);
+    } catch (e) {
+      if (latest.current) saver.save(latest.current);
+      throw e;
+    }
+  }
+
+  async function discardLive() {
+    await saver.stop();
+    try {
+      await clearLive();
+      latest.current = null;
+      setState(null);
+    } catch (e) {
+      if (latest.current) saver.save(latest.current);
+      throw e;
+    }
+  }
+
+  if (loadError) {
+    return (
+      <div className="ctl">
+        <section className="panel panel--alert" role="alert">
+          <h2 className="panel__title">Não deu para carregar o torneio</h2>
+          <p className="panel__sub">
+            Sem resposta do servidor. Se havia um torneio rolando, ele continua lá — confira a
+            conexão e tente de novo.
+          </p>
+          <button className="btn btn--go" onClick={load}>
+            Tentar de novo
+          </button>
+        </section>
+      </div>
+    );
   }
 
   if (state === undefined) {
@@ -70,7 +133,7 @@ export function LiveControl() {
 
   return (
     <div className="ctl">
-      <TopBar pin={pin} onPin={savePin} save={save} />
+      <TopBar pin={pin} onPin={savePin} save={save} onRetry={() => saver.retryNow()} />
 
       {finished ? (
         <FinishedCard tournament={finished} onNew={() => setFinished(null)} />
@@ -85,19 +148,7 @@ export function LiveControl() {
         <>
           <TimerPanel state={state} now={now} update={update} />
           <PlayersPanel state={state} update={update} />
-          <FinishPanel
-            state={state}
-            onFinished={(t) => {
-              setFinished(t);
-              setState(null);
-              latest.current = null;
-            }}
-            onDiscard={() => {
-              clearLive().catch(() => {});
-              setState(null);
-              latest.current = null;
-            }}
-          />
+          <FinishPanel state={state} onFinish={finishLive} onDiscard={discardLive} />
         </>
       )}
     </div>
@@ -105,26 +156,46 @@ export function LiveControl() {
 }
 
 // ── Topo: PIN + link da TV + status ──────────────────────────────────────────
+const SAVE_LABEL: Record<SaveStatus, string> = {
+  idle: "salvo",
+  saving: "salvando…",
+  retrying: "sem conexão · tentar",
+  unauthorized: "PIN incorreto",
+};
+
 function TopBar({
   pin,
   onPin,
   save,
+  onRetry,
 }: {
   pin: string;
   onPin: (v: string) => void;
   save: SaveStatus;
+  onRetry: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const tvUrl = `${location.origin}/tv`;
+  const actionable = save === "retrying" || save === "unauthorized";
   return (
     <header className="ctl__top">
       <div className="ctl__brand">
         POKERZINHO <span className="ctl__tag">controle</span>
       </div>
       <div className="ctl__topright">
-        <span className={`ctl__save ctl__save--${save}`}>
-          {save === "saving" ? "salvando…" : save === "error" ? "erro ao salvar" : "salvo"}
-        </span>
+        {actionable ? (
+          <button
+            className={`ctl__save ctl__save--${save}`}
+            onClick={() => (save === "unauthorized" ? setOpen(true) : onRetry())}
+            title={save === "unauthorized" ? "Corrigir o PIN" : "Tentar salvar agora"}
+          >
+            {SAVE_LABEL[save]}
+          </button>
+        ) : (
+          <span className={`ctl__save ctl__save--${save}`} role="status">
+            {SAVE_LABEL[save]}
+          </span>
+        )}
         <a className="ctl__tvlink" href={tvUrl} target="_blank" rel="noreferrer">
           abrir TV ↗
         </a>
@@ -435,13 +506,37 @@ function PlayersPanel({
 // ── Encerramento: escolhe pódio e grava ──────────────────────────────────────
 function FinishPanel({
   state,
-  onFinished,
+  onFinish,
   onDiscard,
 }: {
   state: LiveState;
-  onFinished: (t: Tournament) => void;
-  onDiscard: () => void;
+  onFinish: (draft: Omit<Tournament, "id">) => Promise<void>;
+  onDiscard: () => Promise<void>;
 }) {
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  // O "toque de novo para confirmar" expira sozinho.
+  useEffect(() => {
+    if (!confirmDiscard) return;
+    const id = setTimeout(() => setConfirmDiscard(false), 4000);
+    return () => clearTimeout(id);
+  }, [confirmDiscard]);
+
+  async function discard() {
+    if (!confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    setConfirmDiscard(false);
+    setBusy(true);
+    setErr("");
+    try {
+      await onDiscard();
+    } catch (e) {
+      setErr(e instanceof Error ? `Não descartou: ${e.message}` : "Não deu para descartar.");
+      setBusy(false);
+    }
+  }
   const [p1, setP1] = useState("");
   const [p2, setP2] = useState("");
   const [p3, setP3] = useState("");
@@ -484,6 +579,7 @@ function FinishPanel({
       pot: totals.pot,
       podium,
       note: `${totals.entries} buy-ins + ${totals.totalRebuys} rebuys.`,
+      liveKey: state.startedAt,
       rebuys:
         totals.totalRebuys > 0
           ? {
@@ -496,11 +592,13 @@ function FinishPanel({
     };
 
     try {
-      const created = await createTournament(draft);
-      await clearLive();
-      onFinished(created);
+      await onFinish(draft);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Erro ao encerrar");
+      setErr(
+        e instanceof Error
+          ? `Não salvou: ${e.message}. Pode tentar de novo — o torneio não duplica.`
+          : "Não salvou. Pode tentar de novo — o torneio não duplica.",
+      );
       setBusy(false);
     }
   }
@@ -514,16 +612,30 @@ function FinishPanel({
       <PodiumPick place="2º" names={names} player={p2} onPlayer={setP2} prize={z2} onPrize={setZ2} />
       <PodiumPick place="3º" names={names} player={p3} onPlayer={setP3} prize={z3} onPrize={setZ3} />
 
-      {err && <p className="ctl__err">{err}</p>}
+      {err && (
+        <p className="ctl__err" role="alert">
+          {err}
+        </p>
+      )}
 
       <div className="ctl__finishbtns">
-        <button className="btn btn--danger btn--ghost" onClick={onDiscard} disabled={busy}>
-          Descartar
+        <button
+          className={`btn btn--danger${confirmDiscard ? " is-armed" : " btn--ghost"}`}
+          onClick={discard}
+          disabled={busy}
+          aria-describedby={confirmDiscard ? "discard-hint" : undefined}
+        >
+          {confirmDiscard ? "Confirmar descarte" : "Descartar"}
         </button>
         <button className="btn btn--go" onClick={finish} disabled={busy}>
           {busy ? "Salvando…" : "Encerrar e salvar ✓"}
         </button>
       </div>
+      {confirmDiscard && (
+        <p className="ctl__confirm" id="discard-hint">
+          Toque de novo para apagar este torneio sem salvar no ranking.
+        </p>
+      )}
     </section>
   );
 }

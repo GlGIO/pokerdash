@@ -89,10 +89,20 @@
   background: var(--gold);
   border-color: var(--line);
 }
-.ctl__save--error {
+/* Falhas viram botão: o status também é a ação de corrigir. */
+.ctl__save--retrying,
+.ctl__save--unauthorized {
   color: #2a0b08;
   background: var(--red);
   border-color: var(--line);
+  box-shadow: 2px 2px 0 var(--shadow);
+  cursor: pointer;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+.ctl__save--retrying:active,
+.ctl__save--unauthorized:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
 }
 .ctl__tvlink,
 .ctl__pinbtn {
@@ -187,6 +197,10 @@ code {
 }
 .panel--finish {
   border-color: var(--gold-deep);
+}
+.panel--alert {
+  border-color: var(--red);
+  margin-top: 16vh;
 }
 .panel--done {
   border-color: var(--gold);
@@ -458,6 +472,16 @@ input.fig {
   color: var(--red);
   font-size: 14px;
 }
+.ctl__confirm {
+  margin-top: -4px;
+  font-size: 13px;
+  color: var(--red);
+  text-align: center;
+}
+/* Descartar "armado": sai do fantasma e vira vermelho sólido. */
+.btn--danger.is-armed {
+  animation: shake 0.28s ease-in-out;
+}
 .ctl__finishbtns {
   display: flex;
   gap: 10px;
@@ -493,8 +517,21 @@ input.fig {
   }
 }
 
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel { animation: none; }
+  .ctl__save--retrying,
+  .ctl__save--unauthorized,
+  .btn--danger.is-armed { animation: none; }
   .ctl__progressfill { transition: none; }
 }
 

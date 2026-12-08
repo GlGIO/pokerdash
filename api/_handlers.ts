@@ -42,6 +42,15 @@ export async function handleTournaments(req: ApiRequest): Promise<ApiResult> {
     const input = req.body as Partial<Tournament>;
     if (!input || typeof input.date !== "string") return bad(400, "torneio inválido");
 
+    // Encerrar é repetível: se este jogo ao vivo já virou torneio (ex.: o
+    // salvar funcionou mas apagar o ao vivo falhou), devolve o que já existe.
+    if (typeof input.liveKey === "number") {
+      const existing = (await sql`
+        select data from tournaments where (data->>'liveKey')::bigint = ${input.liveKey} limit 1
+      `) as { data: Tournament }[];
+      if (existing.length > 0) return ok(existing[0].data);
+    }
+
     const [{ next }] = (await sql`
       select coalesce(max(id), 0) + 1 as next from tournaments
     `) as { next: number }[];
@@ -56,6 +65,7 @@ export async function handleTournaments(req: ApiRequest): Promise<ApiResult> {
       podium: input.podium ?? [],
       note: input.note,
       rebuys: input.rebuys,
+      liveKey: input.liveKey,
     };
 
     await sql`

@@ -1,5 +1,6 @@
 // Cliente da API do Pokerzinho (torneios + torneio ao vivo).
 import type { LiveState, Tournament } from "../data/types";
+import { UnauthorizedError } from "./saver";
 
 const TOKEN_KEY = "pokerzinho.live.token";
 
@@ -38,7 +39,7 @@ export async function putLive(state: LiveState): Promise<void> {
     headers: { "Content-Type": "application/json", "x-live-token": getToken() },
     body: JSON.stringify(state),
   });
-  if (r.status === 401) throw new Error("PIN incorreto");
+  if (r.status === 401) throw new UnauthorizedError();
   if (!r.ok) throw new Error("Erro ao salvar o estado");
 }
 

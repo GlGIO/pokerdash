@@ -55,12 +55,23 @@ export function clockTime(epoch: number): string {
 export const brl = (n: number) =>
   n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0 });
 
+/**
+ * Data yyyy-mm-dd no fuso do aparelho. Não use `toISOString()`: ele é UTC e,
+ * num jogo depois das 21h (UTC-3), gravaria o dia seguinte.
+ */
+export function todayLocal(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 /** Estado inicial de um torneio novo. */
 export function newLiveState(buyIn: number, rebuy: number): LiveState {
   const now = Date.now();
   return {
     id: "current",
-    date: new Date().toISOString().slice(0, 10),
+    date: todayLocal(),
     buyIn,
     rebuy,
     startedAt: now,

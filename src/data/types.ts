@@ -49,6 +49,11 @@ export interface Tournament {
   note?: string;
   /** Detalhe de rebuys por jogador, quando a lista foi postada no grupo. */
   rebuys?: RebuyBreakdown;
+  /**
+   * `startedAt` do jogo ao vivo que gerou este torneio. O servidor usa como
+   * chave para não gravar o mesmo torneio duas vezes ao encerrar.
+   */
+  liveKey?: number;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
