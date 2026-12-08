@@ -1,5 +1,6 @@
 // Cliente da API do Pokerzinho (torneios + torneio ao vivo).
 import type { LiveState, Tournament } from "../data/types";
+import { normalizeLive } from "./logic";
 import { UnauthorizedError } from "./saver";
 
 const TOKEN_KEY = "pokerzinho.live.token";
@@ -30,7 +31,7 @@ export async function fetchLive(): Promise<LiveState | null> {
   const r = await fetch("/api/live");
   if (!r.ok) throw new Error("Erro ao carregar o torneio ao vivo");
   const data = (await r.json()) as { state: LiveState | null };
-  return data.state;
+  return data.state ? normalizeLive(data.state) : null;
 }
 
 export async function putLive(state: LiveState): Promise<void> {

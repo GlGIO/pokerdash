@@ -13,6 +13,7 @@ import {
   remainingMs,
   setLevelDuration,
   splitNewNames,
+  toTournamentDraft,
   uid,
 } from "./logic";
 import "./LiveControl.css";
@@ -652,28 +653,7 @@ function FinishPanel({
       );
     }
 
-    const rebuyEntries = state.players
-      .filter((p) => p.rebuys > 0)
-      .map((p) => ({ player: p.name, count: p.rebuys, amount: p.rebuys * state.rebuy }));
-
-    const draft: Omit<Tournament, "id"> = {
-      date: state.date,
-      buyIn: state.buyIn,
-      rebuy: state.rebuy,
-      pot: totals.pot,
-      podium,
-      note: `${totals.entries} buy-ins + ${totals.totalRebuys} rebuys.`,
-      liveKey: state.startedAt,
-      rebuys:
-        totals.totalRebuys > 0
-          ? {
-              unit: state.rebuy,
-              totalCount: totals.totalRebuys,
-              total: totals.totalRebuys * state.rebuy,
-              entries: rebuyEntries,
-            }
-          : undefined,
-    };
+    const draft = toTournamentDraft(state, podium);
 
     try {
       await onFinish(draft);

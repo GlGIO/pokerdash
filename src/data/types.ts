@@ -32,6 +32,20 @@ export interface RebuyBreakdown {
   entries: RebuyEntry[];
 }
 
+/** Uma eliminação num torneio com bounty: `by` levou a cabeça de `eliminated`. */
+export interface Knockout {
+  eliminated: string;
+  by: string;
+}
+
+export interface TournamentBounty {
+  /** Valor de cada cabeça em BRL. */
+  value: number;
+  /** value × (entradas + rebuys), gravado ao encerrar. */
+  total: number;
+  knockouts: Knockout[];
+}
+
 export interface Tournament {
   id: number;
   /** Data ISO (yyyy-mm-dd). */
@@ -39,7 +53,10 @@ export interface Tournament {
   buyIn: number;
   /** `null` = não registrado ("n/d"). */
   rebuy: number | null;
-  /** Pote em BRL. `null` = não registrado. */
+  /**
+   * Pote em BRL. `null` = não registrado. Em torneio com bounty é só o prêmio
+   * do pódio (as cabeças ficam em `bounty.total`).
+   */
   pot: number | null;
   /** Pote estimado a partir das conversas. */
   potEstimated?: boolean;
@@ -54,6 +71,10 @@ export interface Tournament {
    * chave para não gravar o mesmo torneio duas vezes ao encerrar.
    */
   liveKey?: number;
+  /** Edição especial de fim de ano (Main Event). */
+  mainEvent?: boolean;
+  /** Bounty fixo: valor da cabeça e quem eliminou quem. */
+  bounty?: TournamentBounty;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,6 +91,20 @@ export interface LivePlayer {
   name: string;
   /** Quantidade de rebuys deste jogador. */
   rebuys: number;
+}
+
+/**
+ * Eliminação ao vivo. Quem está "fora" é derivado: eliminações sofridas ≥
+ * 1 + rebuys. Por isso não há flag de "fora" no jogador.
+ */
+export interface LiveKnockout {
+  id: string;
+  eliminatedId: string;
+  byId: string;
+  /** epoch ms */
+  at: number;
+  /** true = a pessoa fez rebuy logo em seguida (desfazer tira o rebuy também). */
+  rebuy?: boolean;
 }
 
 export interface LiveTimer {
@@ -94,8 +129,14 @@ export interface LiveState {
   id: string;
   /** Data ISO (yyyy-mm-dd) do torneio. */
   date: string;
+  /** Preço cheio do buy-in (inclui a cabeça, se houver bounty). */
   buyIn: number;
+  /** Preço cheio do rebuy (inclui a cabeça nova). */
   rebuy: number;
+  /** Valor da cabeça. 0 = torneio sem bounty. */
+  bounty: number;
+  mainEvent: boolean;
+  knockouts: LiveKnockout[];
   /** epoch ms do início do torneio. */
   startedAt: number;
   players: LivePlayer[];

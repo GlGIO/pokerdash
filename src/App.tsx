@@ -6,7 +6,6 @@ import {
   computeRanking,
   computeTotals,
   computeRecords,
-  reigningChampion,
   seasonsOf,
   bySeason,
 } from "./lib/stats";
@@ -44,7 +43,6 @@ export default function App() {
 
   const ranking = useMemo(() => computeRanking(filtered), [filtered]);
   const totals = useMemo(() => computeTotals(filtered), [filtered]);
-  const champion = useMemo(() => reigningChampion(filtered), [filtered]);
   const records = useMemo(() => computeRecords(filtered, ranking), [filtered, ranking]);
 
   function toggleSeason(s: string) {
@@ -82,7 +80,7 @@ export default function App() {
           onClearPlayer={() => setPlayer(null)}
         />
 
-        <ChampionFeature champion={champion} records={records} />
+        <ChampionFeature champion={null} records={records} />
         <Leaderboard ranking={ranking} selected={player} onSelect={togglePlayer} />
         <Ledger tournaments={filtered} selectedPlayer={player} />
 

@@ -1,4 +1,7 @@
-import type { Champion, RecordItem } from "../lib/stats";
+import type { RecordItem } from "../lib/stats";
+
+// Provisório até a fase 5 (card da temporada).
+type Champion = { player: string; prize: number | null; tournamentId: number; date: string; note?: string };
 import { money, formatDate } from "../lib/format";
 
 export function ChampionFeature({
