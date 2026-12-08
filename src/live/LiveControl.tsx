@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { LivePlayer, LiveState, PodiumEntry, Tournament } from "../data/types";
-import { clearLive, createTournament, fetchLive, getToken, putLive, setToken } from "./api";
+import {
+  clearLive,
+  createTournament,
+  fetchLive,
+  fetchTournaments,
+  getToken,
+  putLive,
+  setToken,
+} from "./api";
 import { createSaver, type SaveStatus } from "./saver";
 import { parseMoney } from "../lib/format";
 import {
@@ -15,6 +23,8 @@ import {
   koCheck,
   lastStanding,
   liveTotals,
+  type LiveTotals,
+  nameKey,
   newLiveState,
   possibleHunters,
   rebuyAfterKnockout,
@@ -23,9 +33,11 @@ import {
   removePlayer,
   setLevelDuration,
   splitNewNames,
+  suggestSplit,
   timesEliminated,
   toTournamentDraft,
   uid,
+  waSummary,
 } from "./logic";
 import "./LiveControl.css";
 
@@ -36,7 +48,12 @@ export function LiveControl() {
   const [save, setSave] = useState<SaveStatus>("idle");
   const [saver] = useState(() => createSaver(putLive, setSave));
   const [pin, setPin] = useState(() => getToken());
-  const [finished, setFinished] = useState<Tournament | null>(null);
+  const [finished, setFinished] = useState<{
+    tournament: Tournament;
+    totals: LiveTotals;
+    players: { name: string; rebuys: number }[];
+  } | null>(null);
+  const [history, setHistory] = useState<Tournament[]>([]);
   const latest = useRef<LiveState | null>(null);
 
   // Carrega o estado atual (retoma um torneio em andamento, se houver).
@@ -55,6 +72,30 @@ export function LiveControl() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Carrega o histórico só para sugerir nomes já usados (evita digitar errado).
+  useEffect(() => {
+    fetchTournaments()
+      .then(setHistory)
+      .catch(() => {});
+  }, []);
+
+  // Nomes conhecidos: pódios, rebuys e cabeças de todos os torneios, sem repetir.
+  const knownNames = useMemo(() => {
+    const byKey = new Map<string, string>();
+    const add = (n: string | undefined) => {
+      if (n && !byKey.has(nameKey(n))) byKey.set(nameKey(n), n.trim());
+    };
+    for (const t of history) {
+      for (const p of t.podium) add(p.player);
+      for (const r of t.rebuys?.entries ?? []) add(r.player);
+      for (const k of t.bounty?.knockouts ?? []) {
+        add(k.by);
+        add(k.eliminated);
+      }
+    }
+    return [...byKey.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  }, [history]);
 
   // Tick local de 1s para o relógio.
   useEffect(() => {
@@ -104,9 +145,14 @@ export function LiveControl() {
     try {
       const created = await createTournament(draft); // repetível (liveKey)
       await clearLive();
+      const snapshot = latest.current;
       latest.current = null;
       setState(null);
-      setFinished(created);
+      setFinished({
+        tournament: created,
+        totals: snapshot ? liveTotals(snapshot) : liveTotals({ ...newLiveState(0, 0) }),
+        players: (snapshot?.players ?? []).map((p) => ({ name: p.name, rebuys: p.rebuys })),
+      });
     } catch (e) {
       if (latest.current) saver.save(latest.current);
       throw e;
@@ -151,7 +197,12 @@ export function LiveControl() {
       <TopBar pin={pin} onPin={savePin} save={save} onRetry={() => saver.retryNow()} />
 
       {finished ? (
-        <FinishedCard tournament={finished} onNew={() => setFinished(null)} />
+        <FinishedCard
+          tournament={finished.tournament}
+          totals={finished.totals}
+          players={finished.players}
+          onNew={() => setFinished(null)}
+        />
       ) : state === null ? (
         <SetupForm
           onStart={(buyIn, rebuy, opts) => {
@@ -162,7 +213,7 @@ export function LiveControl() {
       ) : (
         <>
           <TimerPanel state={state} now={now} update={update} />
-          <PlayersPanel state={state} update={update} />
+          <PlayersPanel state={state} update={update} knownNames={knownNames} />
           <FinishPanel state={state} onFinish={finishLive} onDiscard={discardLive} />
         </>
       )}
@@ -522,9 +573,11 @@ function NumField({
 function PlayersPanel({
   state,
   update,
+  knownNames,
 }: {
   state: LiveState;
   update: (fn: (s: LiveState) => LiveState) => void;
+  knownNames: string[];
 }) {
   const [name, setName] = useState("");
   const [notice, setNotice] = useState("");
@@ -588,6 +641,10 @@ function PlayersPanel({
     if (askRebuy === id) setAskRebuy(null);
   }
 
+  // Só sugere quem ainda não está na mesa.
+  const inTable = new Set(state.players.map((p) => nameKey(p.name)));
+  const suggestions = knownNames.filter((n) => !inTable.has(nameKey(n)));
+
   const koPlayer = koFor ? byId.get(koFor) : null;
   const askKo = askRebuy ? state.knockouts.find((k) => k.id === askRebuy) : null;
 
@@ -603,6 +660,8 @@ function PlayersPanel({
           className="ctl__addinput"
           placeholder="Nome (ou cole vários)"
           value={name}
+          list="known-names"
+          autoComplete="off"
           onChange={(e) => {
             setName(e.target.value);
             setNotice("");
@@ -611,6 +670,11 @@ function PlayersPanel({
             if (e.key === "Enter") addPlayers(name);
           }}
         />
+        <datalist id="known-names">
+          {suggestions.map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
         <button className="btn btn--go" onClick={() => addPlayers(name)}>
           + Add
         </button>
@@ -836,6 +900,14 @@ function FinishPanel({
   const suggested = lastStanding(state)?.name ?? "";
   const first = p1 || suggested;
 
+  // Sugestão padrão de divisão do pódio: 50% / 30% / 20% do pote.
+  const split = suggestSplit(totals.pot);
+  function applySplit() {
+    setZ1(String(split[0]));
+    setZ2(String(split[1]));
+    setZ3(String(split[2]));
+  }
+
   async function finish() {
     const p1 = first;
     if (!p1) {
@@ -895,6 +967,12 @@ function FinishPanel({
         </p>
       ) : (
         <p className="panel__sub">Pote final: {brl(totals.pot)}. Escolha o pódio.</p>
+      )}
+
+      {totals.pot > 0 && (
+        <button className="btn btn--ghost ctl__splitbtn" type="button" onClick={applySplit}>
+          Sugerir 50/30/20 · {brl(split[0])} / {brl(split[1])} / {brl(split[2])}
+        </button>
       )}
 
       <PodiumPick place="1º" names={names} taken={[p2, p3]} player={first} onPlayer={setP1} prize={z1} onPrize={setZ1} />
@@ -978,7 +1056,31 @@ function PodiumPick({
   );
 }
 
-function FinishedCard({ tournament, onNew }: { tournament: Tournament; onNew: () => void }) {
+function FinishedCard({
+  tournament,
+  totals,
+  players,
+  onNew,
+}: {
+  tournament: Tournament;
+  totals: LiveTotals;
+  players: { name: string; rebuys: number }[];
+  onNew: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  async function copyWhats() {
+    const msg = waSummary(tournament, totals, players);
+    try {
+      await navigator.clipboard.writeText(msg);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      // fallback: abre o WhatsApp já com o texto
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noreferrer");
+    }
+  }
+
   return (
     <section className="panel panel--done">
       <h2 className="panel__title">{tournament.mainEvent ? "Main Event salvo! 🏆" : "Torneio salvo! 🏆"}</h2>
@@ -995,6 +1097,9 @@ function FinishedCard({ tournament, onNew }: { tournament: Tournament; onNew: ()
           </li>
         ))}
       </ul>
+      <button className="btn btn--green ctl__wabtn" type="button" onClick={copyWhats}>
+        {copied ? "Copiado! ✓" : "Copiar resumo p/ WhatsApp 📋"}
+      </button>
       <div className="ctl__finishbtns">
         <a className="btn btn--blue" href="/">
           Ver ranking

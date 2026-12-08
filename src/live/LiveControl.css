@@ -42,9 +42,6 @@
   margin-right: auto;
 }
 .ctl__top {
-  position: sticky;
-  top: 10px;
-  z-index: 6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -287,6 +284,7 @@ input.fig {
 .btn--blue { background: var(--blue); color: #06263c; }
 .btn--pause { background: var(--orange); color: #4a2c00; }
 .btn--danger { background: var(--red); color: #2a0b08; }
+.btn--green { background: #25d366; color: #05341c; }
 .btn--ghost {
   background: transparent;
   color: var(--cream);
@@ -486,6 +484,15 @@ input.fig {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+.ctl__splitbtn {
+  width: 100%;
+  font-size: 14px;
+  padding: 10px 12px;
+  min-height: 44px;
+}
+.ctl__wabtn {
+  width: 100%;
 }
 .ctl__err {
   color: var(--red);

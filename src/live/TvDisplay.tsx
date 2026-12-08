@@ -13,6 +13,17 @@ import {
 import "./TvDisplay.css";
 
 const POLL_MS = 4000;
+/**
+ * Font-size que encolhe conforme o texto cresce, para caber numa linha só
+ * dentro da caixa (blinds "2000 / 8000", pote "R$ 12.345", etc.).
+ */
+function fitFont(text: string, opts: { vw: number; px: number; min: number }): string {
+  const n = Math.max(1, text.length);
+  const vw = Math.min(opts.vw, (opts.vw * 6) / n);
+  const px = Math.min(opts.px, (opts.px * 6) / n);
+  return `clamp(${opts.min}px, ${vw.toFixed(2)}vw, ${Math.round(px)}px)`;
+}
+
 /** Quanto tempo a faixa de eliminação nova fica em destaque. */
 const KO_HIGHLIGHT_MS = 8000;
 
@@ -141,8 +152,13 @@ export function TvDisplay() {
           <div className="tv__blindslabel">
             <span className="tv__suit tv__suit--b">♠</span> BLINDS
           </div>
-          <div className="tv__blindsval fig">
-            {t.smallBlind} / {t.bigBlind}
+          <div
+            className="tv__blindsval fig"
+            style={{ fontSize: fitFont(`${t.smallBlind}/${t.bigBlind}`, { vw: 6.2, px: 120, min: 32 }) }}
+          >
+            {t.smallBlind}
+            <span className="tv__slash">/</span>
+            {t.bigBlind}
           </div>
           {t.ante > 0 && <div className="tv__ante fig">ante {t.ante}</div>}
         </section>
@@ -151,12 +167,28 @@ export function TvDisplay() {
         <section className={`tv__pot${withBounty ? " tv__pot--split" : ""}`}>
           <div className="tv__potmain">
             <div className="tv__potlabel">{withBounty ? "PÓDIO" : "TOTAL NA MESA"}</div>
-            <div className="tv__potval fig">{brl(totals.pot)}</div>
+            <div
+              className="tv__potval fig"
+              style={{
+                // dividido com as cabeças, o card tem metade da largura
+                fontSize: fitFont(
+                  brl(totals.pot),
+                  withBounty ? { vw: 4.2, px: 96, min: 26 } : { vw: 6.6, px: 124, min: 34 },
+                ),
+              }}
+            >
+              {brl(totals.pot)}
+            </div>
           </div>
           {withBounty && (
             <div className="tv__potside">
               <div className="tv__bountylabel">CABEÇAS</div>
-              <div className="tv__bountyval fig">{brl(totals.bountyPool)}</div>
+              <div
+                className="tv__bountyval fig"
+                style={{ fontSize: fitFont(brl(totals.bountyPool), { vw: 3.2, px: 72, min: 22 }) }}
+              >
+                {brl(totals.bountyPool)}
+              </div>
               <div className="tv__bountyeach fig">{brl(state.bounty)} cada</div>
             </div>
           )}

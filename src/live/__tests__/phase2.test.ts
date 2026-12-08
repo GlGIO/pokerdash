@@ -53,12 +53,13 @@ describe("timer", () => {
     expect(adjustTimer(running, -60_000, now).levelEndsAt).toBe(now);
   });
 
-  it("duração nova acompanha o restante se o nível está intocado", () => {
-    expect(setLevelDuration(base, 20).remainingMs).toBe(20 * 60_000);
+  it("duração nova aplica no relógio parado", () => {
+    const paused = { ...base, remainingMs: 7 * 60_000 };
+    expect(setLevelDuration(paused, 30).remainingMs).toBe(30 * 60_000);
   });
 
-  it("duração nova mantém o restante se o nível já andou", () => {
-    const paused = { ...base, remainingMs: 7 * 60_000 };
-    expect(setLevelDuration(paused, 20).remainingMs).toBe(7 * 60_000);
+  it("duração nova reprograma o fim com o relógio rodando", () => {
+    const running = { ...base, running: true, levelEndsAt: now + 1000, remainingMs: null };
+    expect(setLevelDuration(running, 20, now).levelEndsAt).toBe(now + 20 * 60_000);
   });
 });

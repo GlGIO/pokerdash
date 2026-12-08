@@ -215,13 +215,20 @@
   color: var(--blue);
 }
 .tv__blindsval {
-  font-size: clamp(38px, 5.6vw, 108px);
+  font-size: clamp(38px, 5.6vw, 108px); /* fallback; o tamanho real vem inline (fitFont) */
   line-height: 1;
   color: var(--cream);
   white-space: nowrap;
+  max-width: 100%;
   -webkit-text-stroke: clamp(1px, 0.3vw, 3px) var(--line);
   paint-order: stroke fill;
   text-shadow: 3px 4px 0 var(--felt-shadow);
+}
+.tv__slash {
+  margin: 0 0.14em;
+  color: var(--cream-faint);
+  font-size: 0.72em;
+  vertical-align: 0.06em;
 }
 .tv__ante {
   font-size: clamp(15px, 1.8vw, 28px);
@@ -242,10 +249,11 @@
   color: var(--gold);
 }
 .tv__potval {
-  font-size: clamp(40px, 6.4vw, 124px);
+  font-size: clamp(40px, 6.4vw, 124px); /* fallback; o tamanho real vem inline (fitFont) */
   line-height: 1;
   color: var(--gold);
   white-space: nowrap;
+  max-width: 100%;
   -webkit-text-stroke: clamp(1px, 0.35vw, 4px) var(--line);
   paint-order: stroke fill;
   text-shadow: clamp(3px, 0.6vw, 6px) clamp(4px, 0.7vw, 7px) 0 var(--felt-shadow);

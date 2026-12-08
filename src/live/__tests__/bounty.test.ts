@@ -13,7 +13,9 @@ import {
   rebuyAfterKnockout,
   removeKnockout,
   removePlayer,
+  suggestSplit,
   toTournamentDraft,
+  waSummary,
 } from "../logic";
 
 /** Main Event: buy-in 100 (70 + 30), rebuy 60 (30 + 30), 4 jogadores. */
@@ -122,4 +124,26 @@ it("normalizeLive completa estados antigos", () => {
   delete old.mainEvent;
   const s = normalizeLive(old as LiveState);
   expect([s.bounty, s.mainEvent, s.knockouts]).toEqual([0, false, []]);
+});
+
+describe("encerramento", () => {
+  it("suggestSplit fecha com o pote", () => {
+    expect(suggestSplit(310)).toEqual([155, 93, 62]);
+    expect(suggestSplit(0)).toEqual([0, 0, 0]);
+  });
+
+  it("waSummary do Main Event mostra pódio, cabeças e caçadores", () => {
+    let s = mesa();
+    s = addKnockout(s, "d", "a", "k1");
+    s = addKnockout(s, "c", "a", "k2");
+    s = addKnockout(s, "b", "a", "k3");
+    const draft = toTournamentDraft(s, [
+      { place: 1, player: "A", prize: 200 },
+      { place: 2, player: "B", prize: 80 },
+    ]);
+    const msg = waSummary({ id: 99, ...draft }, liveTotals(s), s.players);
+    expect(msg).toContain("MAIN EVENT 2026".slice(0, 10));
+    expect(msg).toContain("Cabeças: R$");
+    expect(msg).toMatch(/A ×3 — R\$\s?120 \(com a própria\)/);
+  });
 });
