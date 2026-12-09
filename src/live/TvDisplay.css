@@ -141,9 +141,8 @@
 /* Relógio — o herói */
 .tv__clockwrap {
   grid-area: clock;
-  gap: clamp(8px, 1.4vh, 22px);
-  background:
-    radial-gradient(120% 120% at 50% 0%, var(--panel-2), var(--panel) 70%);
+  gap: clamp(10px, 2vh, 28px);
+  container-type: inline-size;
 }
 .tv__level {
   font-size: clamp(16px, 2vw, 32px);
@@ -156,8 +155,9 @@
   box-shadow: 4px 4px 0 var(--shadow);
 }
 .tv__clock {
-  font-size: clamp(64px, 15.5vw, 320px);
-  line-height: 0.86;
+  /* cabe na largura do card (5 dígitos ≈ 3.4em) e na altura da tela */
+  font-size: clamp(56px, min(26cqi, 34vh), 320px);
+  line-height: 1;
   color: var(--cream);
   white-space: nowrap;
   -webkit-text-stroke: clamp(2px, 0.6vw, 7px) var(--line);
@@ -202,8 +202,6 @@
 .tv__blinds {
   grid-area: blinds;
   gap: clamp(4px, 0.8vh, 12px);
-  background:
-    radial-gradient(120% 130% at 50% 0%, #0b3f66, var(--panel) 72%);
   overflow: hidden;
 }
 .tv__blindslabel {
@@ -239,8 +237,6 @@
 .tv__pot {
   grid-area: pot;
   gap: clamp(4px, 0.8vh, 12px);
-  background:
-    radial-gradient(120% 130% at 50% 0%, #4a3410, var(--panel) 72%);
   overflow: hidden;
 }
 .tv__potlabel {
@@ -337,7 +333,7 @@
 }
 .tv__potside {
   padding-left: clamp(10px, 1.6vw, 28px);
-  border-left: 3px dashed rgba(255, 201, 60, 0.3);
+  border-left: 2px solid var(--line-soft);
 }
 .tv__bountylabel {
   font-size: clamp(12px, 1.3vw, 22px);
@@ -362,7 +358,7 @@
   border: 3px solid var(--line);
   border-radius: 20px;
   box-shadow: 8px 8px 0 var(--shadow);
-  background: radial-gradient(120% 130% at 50% 0%, #5a1a16, var(--panel) 72%);
+  background: var(--panel);
   padding: clamp(10px, 1.4vw, 22px) clamp(12px, 1.6vw, 26px);
   display: flex;
   flex-direction: column;

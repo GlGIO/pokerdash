@@ -1,5 +1,5 @@
 import type { RecordItem, SeasonRace, YearTrophies } from "../lib/stats";
-import { campaign, moneyShort } from "../lib/format";
+import { campaign } from "../lib/format";
 import { Trophy } from "./Trophy";
 
 const joinNames = (names: string[]) =>
@@ -59,10 +59,7 @@ function SeasonCard({ year, trophy, race }: { year: string; trophy: YearTrophies
               : "sozinho na frente"}
         </span>
       </p>
-      <p className="champ__note">
-        5 pts por título, 3 por vice, 1 por 3º. Empate: prêmio total
-        {lead.totalWon > 0 ? ` (${tied ? "" : `${lead.player}: `}${moneyShort(lead.totalWon)})` : ""}.
-      </p>
+      <p className="champ__note">A temporada fecha no Main Event de dezembro.</p>
     </figure>
   );
 }

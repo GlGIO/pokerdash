@@ -452,7 +452,10 @@ input.fig {
   min-width: 1.6ch;
   text-align: center;
   font-size: 22px;
-  color: var(--gold);
+  line-height: 1;
+  /* m8x11 senta alto na caixa; desce para alinhar com os botões */
+  padding-top: 5px;
+  color: var(--cream);
 }
 .ctl__rm {
   color: var(--cream-faint);
@@ -481,6 +484,8 @@ input.fig {
   box-shadow: 3px 3px 0 var(--shadow);
   width: 48px;
   height: 48px;
+  padding-top: 5px; /* m8x11 senta alto */
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -800,4 +805,23 @@ input.fig {
 @media (max-width: 420px) {
   .ctl__row--3 { flex-wrap: wrap; }
   .ctl__row--3 .field { flex-basis: calc(50% - 6px); }
+}
+
+/* Encerrar fica recolhido durante o jogo. */
+.ctl__finishopen {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  margin: 16px auto 0;
+  color: var(--cream-soft);
+}
+
+/* Botões do timer numa linha só, mesmo em 360px. */
+.ctl__timerbtns .btn {
+  white-space: nowrap;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+@media (max-width: 420px) {
+  .ctl__timerbtns .btn { font-size: 13px; }
 }

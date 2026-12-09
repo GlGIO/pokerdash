@@ -31,8 +31,6 @@ export function Leaderboard({
   selected: string | null;
   onSelect: (player: string) => void;
 }) {
-  const maxWon = Math.max(1, ...ranking.map((r) => r.totalWon));
-
   return (
     <section className="section" id="classificacao">
       <div className="section__head">
@@ -40,8 +38,8 @@ export function Leaderboard({
         <div>
           <h2 className="section__title">Classificação geral</h2>
           <p className="section__note">
-            Pontos: 5 por título, 3 por vice, 1 por 3º. Empate se decide no prêmio total
-            (pódio + cabeças). Toque num nome para ver só os torneios da pessoa.
+            5 pts por título, 3 por vice, 1 por 3º; empate vai para o maior prêmio. Toque num
+            nome para filtrar os torneios.
           </p>
         </div>
       </div>
@@ -55,7 +53,6 @@ export function Leaderboard({
       <ol className="lb">
         {ranking.map((r) => {
           const isSel = selected === r.player;
-          const pct = r.totalWon > 0 ? Math.max(4, (r.totalWon / maxWon) * 100) : 0;
           return (
             <li
               key={r.player}
@@ -87,7 +84,6 @@ export function Leaderboard({
               </span>
 
               <span className="lb__earn" title={earnTitle(r)}>
-                <span className="lb__bar" style={{ width: `${pct}%` }} aria-hidden />
                 <span className="lb__value fig">
                   {r.totalWon > 0
                     ? money(r.totalWon)

@@ -93,7 +93,7 @@ export function TrophyRoom({ years }: { years: YearTrophies[] }) {
                       ].filter(Boolean)}
                     />
                   ) : (
-                    <Plaque kind="main" title="Main Event" lines={["mesa final em dezembro"]} empty />
+                    <Plaque kind="main" title="Main Event" lines={["em dezembro"]} empty />
                   ))}
               </div>
             </div>

@@ -62,14 +62,13 @@ export function PotChart({ tournaments }: { tournaments: Tournament[] }) {
         })}
       </div>
       <p className="chart__foot">
-        <span className="chart__swatch chart__swatch--est" aria-hidden /> pote estimado ·
+        <span className="chart__swatch chart__swatch--est" aria-hidden /> pote estimado{" "}
         {hasBounty && (
           <>
-            {" "}
-            <span className="chart__swatch chart__swatch--heads" aria-hidden /> cabeças ·{" "}
+            <span className="chart__swatch chart__swatch--heads" aria-hidden /> cabeças{" "}
           </>
         )}
-        buy-ins que foram de R$ 20 a R$ 100
+        · buy-ins de R$ 20 a R$ 100
       </p>
     </figure>
   );

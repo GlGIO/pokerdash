@@ -3,7 +3,6 @@ import type { LiveState } from "../data/types";
 import { fetchLive } from "./api";
 import {
   brl,
-  clockTime,
   elapsedLabel,
   formatClock,
   hunters,
@@ -229,10 +228,6 @@ export function TvDisplay() {
             <span className="tv__statlabel">rebuys</span>
           </div>
           <div className="tv__stat">
-            <span className="tv__statnum fig">{clockTime(state.startedAt)}</span>
-            <span className="tv__statlabel">início</span>
-          </div>
-          <div className="tv__stat">
             <span className="tv__statnum fig">{elapsedLabel(state.startedAt, now)}</span>
             <span className="tv__statlabel">rodando</span>
           </div>
@@ -252,7 +247,6 @@ export function TvDisplay() {
 
       <footer className="tv__foot">
         buy-in {brl(state.buyIn)} · rebuy {brl(state.rebuy)}
-        {withBounty && <> · cabeça {brl(state.bounty)}</>}
         {error && <span className="tv__hint"> · reconectando…</span>}
       </footer>
     </div>

@@ -222,6 +222,9 @@ export function LiveControl() {
 }
 
 // ── Topo: PIN + link da TV + status ──────────────────────────────────────────
+/** `npm run dev:mock`: o servidor em memória não pede PIN. */
+const MOCK = import.meta.env.MODE === "mock";
+
 const SAVE_LABEL: Record<SaveStatus, string> = {
   idle: "salvo",
   saving: "salvando…",
@@ -265,9 +268,11 @@ function TopBar({
         <a className="ctl__tvlink" href={tvUrl} target="_blank" rel="noreferrer">
           abrir TV ↗
         </a>
-        <button className="ctl__pinbtn" onClick={() => setOpen((v) => !v)}>
-          PIN {pin ? "🔒" : "⚠️"}
-        </button>
+        {!MOCK && (
+          <button className="ctl__pinbtn" onClick={() => setOpen((v) => !v)}>
+            PIN {pin ? "🔒" : "⚠️"}
+          </button>
+        )}
       </div>
       {open && (
         <div className="ctl__pinbox">
@@ -704,10 +709,6 @@ function PlayersPanel({
             cabeças <b className="fig ctl__gold">{brl(totals.bountyPool)}</b>
           </span>
         )}
-        <span>
-          buy-in <b className="fig">{brl(state.buyIn)}</b> · rebuy{" "}
-          <b className="fig">{brl(state.rebuy)}</b>
-        </span>
       </div>
 
       {withBounty && lastKo && !askKo && (
@@ -861,6 +862,8 @@ function FinishPanel({
   onDiscard: () => Promise<void>;
 }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  // Fechado durante o jogo para a tela ficar limpa; abre sozinho quando sobra um.
+  const [open, setOpen] = useState(false);
 
   // O "toque de novo para confirmar" expira sozinho.
   useEffect(() => {
@@ -956,9 +959,24 @@ function FinishPanel({
     }
   }
 
+  if (!open && !suggested) {
+    return (
+      <button className="btn btn--ghost ctl__finishopen" type="button" onClick={() => setOpen(true)}>
+        Encerrar torneio…
+      </button>
+    );
+  }
+
   return (
     <section className="panel panel--finish">
-      <h2 className="panel__title">Encerrar & salvar no ranking</h2>
+      <div className="panel__head">
+        <h2 className="panel__title">Encerrar e salvar no ranking</h2>
+        {!suggested && (
+          <button className="ctl__link" type="button" onClick={() => setOpen(false)} disabled={busy}>
+            Fechar
+          </button>
+        )}
+      </div>
       {withBounty ? (
         <p className="panel__sub">
           Prêmio do pódio <b className="fig ctl__gold">{brl(totals.pot)}</b> · cabeças{" "}
@@ -979,7 +997,7 @@ function FinishPanel({
       <PodiumPick place="2º" names={names} taken={[first, p3]} player={p2} onPlayer={setP2} prize={z2} onPrize={setZ2} />
       <PodiumPick place="3º" names={names} taken={[first, p2]} player={p3} onPlayer={setP3} prize={z3} onPrize={setZ3} />
 
-      {withBounty && check.diff !== 0 && (
+      {withBounty && first && check.diff !== 0 && (
         <p className="ctl__notice">
           Esperado {check.expected} eliminações, registradas {check.registered}. Dá para salvar
           assim mesmo.
@@ -1048,7 +1066,8 @@ function PodiumPick({
         className="ctl__prize fig"
         inputMode="decimal"
         aria-invalid={prize.trim() !== "" && parseMoney(prize) == null}
-        placeholder="R$ prêmio"
+        placeholder="R$"
+        aria-label={`Prêmio do ${place}`}
         value={prize}
         onChange={(e) => onPrize(e.target.value)}
       />
